@@ -694,6 +694,20 @@ class SpecTests(unittest.TestCase):
                 self.assertIn(token, vulkan_line, (release, token))
                 self.assertIn(token, dri_line, (release, token))
 
+    def test_flatpak_gl_supplies_wayland_protocols_before_mesa(self):
+        manifest = (ROOT / 'packages/aurora-flatpak-gl/org.freedesktop.Platform.GL.aurora.yml.in').read_text()
+        before, mesa = manifest.split('  - name: mesa\n')
+        self.assertIn('-Dplatforms=x11,wayland', mesa)
+        self.assertIn('/GL/aurora/share/pkgconfig', before)
+        modules = before.split('  - name: ')[1:]
+        matches = [m for m in modules if m.startswith('wayland-protocols\n')]
+        self.assertEqual(len(matches), 1)
+        protocols = matches[0]
+        self.assertIn('-Dtests=false', protocols)
+        self.assertIn('wayland-protocols-1.50.tar.xz', protocols)
+        self.assertRegex(protocols, r'sha256: [0-9a-f]{64}\n')
+        self.assertIn("cleanup: ['*']", protocols)
+
     def test_flatpak_gl_settings_name_the_files_the_extension_ships(self):
         d = ROOT / 'packages' / 'aurora-flatpak-gl'
         helper = (d / 'aurora-flatpak-gl').read_text()
