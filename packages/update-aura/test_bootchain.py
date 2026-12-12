@@ -655,6 +655,57 @@ class TrialTests(unittest.TestCase):
         self.put('/proc/device-tree/chosen/aurora,measure-0',
                  b'stage1;0;next-stage;0;0;0;' + hashlib.sha256(path.read_bytes()).hexdigest().encode() + b'\0')
 
+    def test_ctxr_preflight_requires_saved_image(self):
+        self.ctxr_setup()
+        unmounted = dict(self.env, ESP_ROOT='')
+        self.ctxr.unlink()
+        self.assertEqual(bootchain.main(['--check'], self.root, unmounted), 0)
+        for state in ('missing', 'empty', 'directory'):
+            with self.subTest(state=state):
+                if state == 'empty':
+                    self.ctxr.touch()
+                elif state == 'directory':
+                    self.ctxr.unlink()
+                    self.ctxr.mkdir()
+                for args in (['--check'], []):
+                    with contextlib.redirect_stderr(io.StringIO()) as log:
+                        self.assertEqual(bootchain.main(args, self.root, self.env), 1)
+                    self.assertIn('saved CTXR image', log.getvalue())
+                    self.assertFalse(self.marker.exists())
+                    self.assertFalse(self.candidate.exists())
+                    self.assertFalse((self.root / 'boot/dtb-7.3').exists())
+
+    def test_ctxr_preflight_without_trial_loader(self):
+        self.ctxr_setup()
+        for prop in ('aura,stage1-version', 'asahi,m1n1-stage1-version'):
+            (self.root / 'proc/device-tree/chosen' / prop).unlink()
+        self.marker.write_bytes(b'spent\nm1n1/lab.bin\n')
+        with contextlib.redirect_stderr(io.StringIO()) as log:
+            self.assertEqual(bootchain.main(['--check'], self.root, self.env), 1)
+        self.assertIn('trial loader', log.getvalue())
+        self.assertEqual(self.marker.read_bytes(), b'spent\nm1n1/lab.bin\n')
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+        self.assertFalse((self.root / 'boot/dtb-7.3').exists())
+        payload = bootchain.Update(self.root, self.env).plan()[3]
+        self.ctxr.write_bytes(payload)
+        self.assertEqual(bootchain.main(['--check'], self.root, self.env), 0)
+
+    def test_ctxr_check_skips_signing_but_apply_requires_exact_image(self):
+        self.ctxr_setup()
+        for prop in ('aura,stage1-version', 'asahi,m1n1-stage1-version'):
+            (self.root / 'proc/device-tree/chosen' / prop).unlink()
+        payload = bootchain.Update(self.root, self.env).plan()[3]
+        signed = payload + b'aura_sig' + bytes(104) + len(payload).to_bytes(8, 'little') + b'AURSIGT1'
+        self.ctxr.write_bytes(signed)
+        with patch.object(bootchain.Update, 'sign', return_value=payload) as sign:
+            self.assertEqual(bootchain.main(['--check'], self.root, self.env), 0)
+            sign.assert_not_called()
+            with self.assertRaisesRegex(bootchain.Refused, 'trial loader'):
+                self.apply()
+            sign.assert_called_once_with(payload)
+        self.assertEqual(self.ctxr.read_bytes(), signed)
+        self.assertFalse(self.marker.exists())
+
     def test_ctxr_protocol_required_before_arming(self):
         self.ctxr_setup()
         self.capability.unlink()

@@ -1624,17 +1624,28 @@ class Update:
             print(line)
         return output
 
+    def saved_stage2(self, target, payload, *, preflight=False):
+        if target.is_symlink():
+            raise Refused('Stage 2 target is a symlink')
+        if not self.pin_target(target):
+            return target.read_bytes() if target.exists() else None
+        if not _nonempty_file(target):
+            raise Refused('missing or invalid saved CTXR image')
+        previous = target.read_bytes()
+        if previous != payload and not self.supports_trial():
+            # Preflight never calls the signer. Compare the loaded bytes
+            # here, but require exact equality after signing in apply().
+            if not preflight or loaded_digest(previous) != hashlib.sha256(payload).hexdigest():
+                raise Refused('CTXR update needs a pin-capable trial loader')
+        return previous
+
     def apply(self):
         self.check_pin()
         selected, source, own, payload = self.plan()
         payload = self.sign(payload)
         target = self.target()
-        if target.is_symlink():
-            raise Refused('Stage 2 target is a symlink')
-        previous = target.read_bytes() if target.exists() else None
+        previous = self.saved_stage2(target, payload)
         trial = previous is not None and self.supports_trial()
-        if self.pin_target(target) and (previous is None or (previous != payload and not trial)):
-            raise Refused('CTXR update needs a saved image and pin-capable trial loader')
         if trial and previous != payload:
             # Check before publishing DTBs, then recheck when arming the trial.
             self.check_trial_owner(self.trial_paths())
@@ -1996,10 +2007,14 @@ def main(argv=None, root=Path('/'), env=None):
                     and not update.kernel_images()):
                 print('update-aura: image build awaiting its first kernel')
                 return 0
-            update.plan()
+            _, _, _, payload = update.plan()
             # The shell also uses --check before mounting, with no ESP to inspect.
-            if update.env.get('ESP_ROOT') and update.supports_trial():
-                update.check_trial_owner(update.trial_paths())
+            if update.env.get('ESP_ROOT'):
+                target = update.target()
+                if update.pin_target(target):
+                    update.saved_stage2(target, payload, preflight=True)
+                if update.supports_trial():
+                    update.check_trial_owner(update.trial_paths())
         elif args.finish_add:
             return 0 if update.finish_add() else 1
         elif update.action == 'add':
