@@ -165,9 +165,9 @@ class ConfigureTests(unittest.TestCase):
         types = {path.stem: ET.parse(path).getroot().find("preferences/type")
                  for path in (out / "platforms").glob("*.xml")}
         self.assertEqual(types["workstation"].get("kernelcmdline"),
-                         "rhgb quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=auto")
+                         "rhgb quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=auto arm64.nosme")
         self.assertEqual(types["minimal"].get("kernelcmdline"),
-                         "quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=auto")
+                         "quiet loglevel=3 rd.udev.log_level=3 systemd.show_status=auto arm64.nosme")
         self.assertEqual(types["minimal"].get("rootfs_label"), "AURORA_ROOT")
 
     def test_every_profile_ships_the_page_size_launcher(self):

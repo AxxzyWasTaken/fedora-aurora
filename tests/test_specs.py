@@ -1924,4 +1924,53 @@ class SpecTests(unittest.TestCase):
         platform = (ROOT / 'packages/aurora-platform/aurora-platform.spec').read_text()
         core = platform.split('%package core', 1)[1].split('%description core', 1)[0]
         self.assertRegex(core, r'(?m)^Requires: .*\baurora-cec\b')
+
+    def test_aurora_platform_sme_scriptlet_guards_missing_cmdline_and_preserves_opt_in(self):
+        spec = (ROOT / 'packages/aurora-platform/aurora-platform.spec').read_text()
+        posttrans = spec.split('%posttrans core', 1)[1].split('%triggerpostun core', 1)[0]
+        marker = '# Disable SME by default'
+        self.assertIn(marker, posttrans)
+        snippet = posttrans[posttrans.index(marker):]
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            bindir = t / 'bin'
+            bindir.mkdir()
+            calls = t / 'grubby-calls'
+            grubby = bindir / 'grubby'
+            grubby.write_text(f'#!/bin/sh\necho "$*" >> {calls}\n')
+            grubby.chmod(0o755)
+            env = dict(os.environ, PATH=f'{bindir}:{os.environ["PATH"]}')
+
+            # Missing /etc/kernel/cmdline (container/image build): silent no-op.
+            s_missing = (snippet.replace('/etc/kernel/cmdline', str(t / 'missing-cmdline'))
+                                .replace('/etc/default/grub', str(t / 'missing-grub')))
+            r = subprocess.run(['sh', '-c', s_missing], env=env, capture_output=True, text=True, check=True)
+            self.assertEqual(r.stderr, '')
+            self.assertEqual(r.stdout, '')
+            self.assertFalse(calls.exists())
+
+            cases = [
+                ('root=UUID=r ro quiet\n', '', True),
+                ('root=UUID=r ro quiet arm64.nosme\n', '', False),
+                ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX="arm64.nosme"\n', False),
+                ('root=UUID=r ro quiet id_aa64pfr1.sme=2\n', '', False),
+                ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX="id_aa64pfr1.sme=2"\n', False),
+                ('root=UUID=r ro quiet id-aa64pfr1.sme=2\n', '', False),
+                ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX_DEFAULT="id-aa64pfr1.sme=2"\n', False),
+            ]
+            for i, (cmdline_txt, grub_txt, expect_call) in enumerate(cases):
+                with self.subTest(case=i, cmdline=cmdline_txt, grub=grub_txt):
+                    calls.unlink(missing_ok=True)
+                    cmdline_f = t / f'cmdline-{i}'
+                    grub_f = t / f'grub-{i}'
+                    cmdline_f.write_text(cmdline_txt)
+                    grub_f.write_text(grub_txt)
+                    script = (snippet.replace('/etc/kernel/cmdline', str(cmdline_f))
+                                     .replace('/etc/default/grub', str(grub_f)))
+                    r = subprocess.run(['sh', '-c', script], env=env, capture_output=True, text=True, check=True)
+                    self.assertEqual(r.stderr, '')
+                    if expect_call:
+                        self.assertEqual(calls.read_text(), '--update-kernel=ALL --args=arm64.nosme\n')
+                    else:
+                        self.assertFalse(calls.exists())
 if __name__ == '__main__': unittest.main()

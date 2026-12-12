@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 67%{?dist}
+Release: 68%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -307,6 +307,14 @@ if [ -r /proc/device-tree/compatible ] && tr '\0' '\n' < /proc/device-tree/compa
     ! grep -qE '(^|[[:space:]])arm64\.nomte([[:space:]]|$)' /etc/kernel/cmdline 2>/dev/null; then
   grubby --update-kernel=ALL --args=arm64.nomte || :
 fi
+# Disable SME by default so userspace that assumes SME implies SVE does not
+# hit SIGILL on Apple Silicon with SME-without-SVE (M4/M5/Neo; tracks
+# aurora-silicon/linux#5960). Safe no-op on M1-M3 via FTR_LOWER_SAFE.
+# Preserve explicit SME opt-ins (id_aa64pfr1.sme=2 or id-aa64pfr1.sme=2).
+if [ -r /etc/kernel/cmdline ] && command -v grubby >/dev/null 2>&1 &&
+    ! grep -qsE '(^|[[:space:]"])(arm64\.nosme([[:space:]"]|$)|id[_-]aa64pfr1\.sme=)' /etc/kernel/cmdline /etc/default/grub; then
+  grubby --update-kernel=ALL --args=arm64.nosme || :
+fi
 
 # 44-37 to 44-44 also added arm64.nomte on T6050 Macs, with grubby, which
 # writes it to every boot entry, /etc/default/grub and /etc/kernel/cmdline.
@@ -417,6 +425,12 @@ fi
 %{_datadir}/glib-2.0/schemas/60_aurora-topbar.gschema.override
 
 %changelog
+* Sat Dec 12 2026 AxxzyWasTaken <axxzytte@gmail.com> - 44-68
+- Pass arm64.nosme by default in %%posttrans core on systems without an
+  explicit arm64.nosme or id_aa64pfr1.sme= / id-aa64pfr1.sme= override,
+  avoiding SIGILL in userspace that assumes SME implies SVE on Apple Silicon
+  M4/M5/Neo Macs (aurora-silicon/linux#5960). Safe no-op on M1-M3.
+
 * Tue Dec 08 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-67
 - Require aurora-cec from aurora-platform-core for built-in HDMI-CEC support.
 
