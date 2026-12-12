@@ -10,7 +10,7 @@
 #            --define 'host_release 0.12.aurora.borealis.<12-hex>%%{?dist}' ...
 # Both lines provide mesa-dri-drivers and mesa-vulkan-drivers at their own
 # version-release, which is what this package requires.
-%{!?commit:%global commit d627b770708d579091e6985a6c02e4defba07d34}
+%{!?commit:%global commit 1e24db0a97b4bd23e15e6830a456b628704aadf3}
 %{!?host_version:%global host_version 27.0.0}
 %{!?host_release:%global host_release 1%{?dist}.aurora}
 %global debug_package %{nil}
@@ -213,7 +213,7 @@ fi
 
 %changelog
 * Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-1
-- Track Mesa d627b770708d with device selection retained.
+- Track Mesa 1e24db0a97b4 with device selection retained.
 
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 26.3.0-47
 - Move with mesa-aurora 26.3.0-47 (device-select implicit Vulkan layer).
