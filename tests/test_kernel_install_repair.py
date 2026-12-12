@@ -260,6 +260,45 @@ esac
         self.assertEqual(self.run_repair(args=['--after-transaction']), [])
         self.assertFalse(self.marker_left)
 
+    def test_entryless_repair_preserves_existing_dracut_outputs(self):
+        krel = '7.3.0-59.fc44.aurora.aarch64'
+        self.kernel('7.3.0-58.fc44.aurora.aarch64', entry=True)
+        self.kernel(krel)
+        image = self.root / 'boot' / f'initramfs-{krel}.img'
+        temporary = image.with_suffix('.img.tmp')
+        for path in (image, temporary):
+            for state in ('empty', 'partial', 'dangling'):
+                with self.subTest(path=path.name, state=state):
+                    if state == 'dangling':
+                        path.symlink_to('missing')
+                    else:
+                        path.write_bytes(b'' if state == 'empty' else b'partial')
+                    before = path.lstat()
+                    try:
+                        self.assertEqual(self.run_repair(args=['--after-transaction'], returncode=1), [])
+                        self.assertTrue(self.marker_left)
+                        self.assertEqual(self.run_repair(), [])
+                        self.assertTrue(self.marker_left)
+                        self.assertEqual(path.lstat(), before)
+                    finally:
+                        path.unlink(missing_ok=True)
+                        self.log.unlink(missing_ok=True)
+        self.assertEqual(self.run_repair(args=['--after-transaction']),
+                         [f'add {krel} {self.modules}/{krel}/vmlinuz'])
+        self.assertFalse(self.marker_left)
+
+    def test_blocked_repair_does_not_advance_to_a_newer_default(self):
+        krel = '7.3.0-59.fc44.aurora.aarch64'
+        self.kernel(krel)
+        self.kernel('7.3.0-60.fc44.aurora.aarch64')
+        image = self.root / 'boot' / f'initramfs-{krel}.img'
+        image.write_bytes(b'original')
+        image.with_suffix('.img.tmp').write_bytes(b'interrupted')
+        self.assertEqual(self.run_repair(), [])
+        self.assertTrue(self.marker_left)
+        self.assertEqual(image.read_bytes(), b'original')
+        self.assertEqual(image.with_suffix('.img.tmp').read_bytes(), b'interrupted')
+
     def test_a_failed_kernel_install_does_not_fail_the_transaction(self):
         self.stub('kernel-install', f'echo "$@" >> {self.log}\nexit 1\n')
         self.kernel('7.3.0-20.fc45.aurora.aarch64', entry=True)

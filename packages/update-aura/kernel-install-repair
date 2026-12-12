@@ -97,6 +97,17 @@ printf '%s\n' "$kernels" | { status=0; while read -r tid krel; do
     if [ ! -f "$modules/$krel/vmlinuz" ] || has_entry "$krel"; then
         continue
     fi
+    # No entry does not imply an empty destination. When replacing an
+    # image dracut writes a second full copy to .tmp before renaming it.
+    # Preserve both paths and stop before an add can change the default.
+    image="${entries%/loader/entries}/initramfs-$krel.img"
+    for path in "$image" "$image.tmp"; do
+        if [ -e "$path" ] || [ -L "$path" ]; then
+            echo "update-aura: $path exists without a boot entry for $krel. Keeping repair pending." >&2
+            echo "Check the saved boot selection, image ownership and /boot space before retrying." >&2
+            exit 1
+        fi
+    done
     echo "update-aura: kernel $krel has no boot entry; finishing its kernel-install" >&2
     kernel-install add "$krel" "$modules/$krel/vmlinuz" ||
         { echo "update-aura: kernel-install add $krel failed" >&2; status=1; }
