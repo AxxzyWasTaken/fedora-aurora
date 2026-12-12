@@ -1036,6 +1036,9 @@ class Update:
         if (json.loads(attempt.read_bytes()) != details or json.loads(receipt.read_bytes()) != details
                 or self.file_hash(older) != details['backup_sha256']):
             raise Refused('CTXR publication evidence changed')
+        # GRUB or the installed trees can change during the ESP flushes.
+        # Until the ledger commits, recovery can still restore the old image.
+        self.verify_ctxr_selection(details, payload, trial_boot=True)
         completed = dict(details, result='committed')
         replace_file(attempt, (json.dumps(completed, sort_keys=True) + '\n').encode())
         self.finish_ctxr(paths, details)
@@ -1054,6 +1057,9 @@ class Update:
                 or self.file_hash(backup) != details['previous_sha256']
                 or pin.read_bytes().hex() != details['previous_sha256']):
             raise Refused('CTXR commit not verified')
+        # Recheck after the last flush, including after backup rotation.
+        # Recovery boots measure the pinned fallback, not the trial.
+        self.verify_ctxr_selection(details, target.read_bytes())
         if older.exists():
             if self.file_hash(older) != details['backup_sha256']:
                 raise Refused('unexpected rotated CTXR backup')
@@ -1097,8 +1103,6 @@ class Update:
             raise Refused('CTXR rollback missing')
         self.pin_capability((target if live == before else backup).read_bytes())
         if recorded == dict(details, result='committed'):
-            # This boot measured the pinned fallback, not the published trial.
-            self.verify_ctxr_selection(details, target.read_bytes())
             self.finish_ctxr(paths, details)
             return
         if (recorded != details or (live, trial) not in ((before, after), (after, None), (None, after))

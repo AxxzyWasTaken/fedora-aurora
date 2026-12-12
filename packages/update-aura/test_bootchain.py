@@ -1064,6 +1064,53 @@ class TrialTests(unittest.TestCase):
         self.ctxr_trial_boot()
         self.assert_ctxr_unchanged(self.commit)
 
+    def test_ctxr_tree_change_during_publication_preserves_rollback(self):
+        self.ctxr_setup()
+        self.apply()
+        payload = self.candidate.read_bytes()
+        self.ctxr_trial_boot()
+
+        def change_tree():
+            if not self.marker.exists():
+                self.kernel('7.3', 2, board='j700')
+
+        self.flush.side_effect = change_tree
+        with self.assertRaisesRegex(bootchain.Refused, 'selected kernel'):
+            self.commit()
+        self.flush.side_effect = None
+        self.assertNotIn('result', json.loads(self.attempt(payload).read_bytes()))
+        self.assertEqual((self.ctxr.parent / 'ctxr.pin').read_bytes(), hashlib.sha256(b'GOOD-CTXR').digest())
+        self.ordinary_boot()
+        self.measure_ctxr(self.ctxr.with_name('boot-ctxr.bin.prev'))
+        bootchain.Update(self.root, self.env).recover_ctxr()
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+        self.assertEqual(self.candidate.read_bytes(), payload)
+
+    def test_ctxr_default_change_after_commit_keeps_pin_until_reconciled(self):
+        self.ctxr_setup()
+        self.apply()
+        payload = self.candidate.read_bytes()
+        self.ctxr_trial_boot()
+        pin = self.ctxr.parent / 'ctxr.pin'
+
+        def change_default():
+            if json.loads(self.attempt(payload).read_bytes()).get('result') == 'committed':
+                self.kernel('7.4', board='j700')
+                self.put('/boot/grub2/grubenv', b'saved_entry=abc-7.4\n')
+
+        self.flush.side_effect = change_default
+        with self.assertRaisesRegex(bootchain.Refused, 'selected kernel'):
+            self.commit()
+        self.flush.side_effect = None
+        self.assertEqual(pin.read_bytes(), hashlib.sha256(b'GOOD-CTXR').digest())
+        self.ordinary_boot()
+        self.measure_ctxr(self.ctxr.with_name('boot-ctxr.bin.prev'))
+        self.assert_ctxr_unchanged(bootchain.Update(self.root, self.env).recover_ctxr)
+        self.put('/boot/grub2/grubenv', b'saved_entry=abc-7.3\n')
+        bootchain.Update(self.root, self.env).recover_ctxr()
+        self.assertFalse(pin.exists())
+        self.assertEqual(self.ctxr.read_bytes(), payload)
+
     def test_ctxr_recovery_rechecks_selection_before_removing_pin(self):
         self.ctxr_setup()
         self.apply()

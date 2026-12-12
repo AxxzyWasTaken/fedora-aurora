@@ -1,6 +1,6 @@
 Name: update-aura
 Version: 20261124
-Release: 17%{?dist}.aurora
+Release: 18%{?dist}.aurora
 Summary: Transactional Aurora Stage 2 updates with retained-kernel DTB checks
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -175,6 +175,9 @@ AURORA_RPM_TRANSACTION_PID=$PPID %{_sbindir}/update-aura --transaction-begin || 
 %config(noreplace) %{_sysconfdir}/sysconfig/update-aura
 
 %changelog
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-18
+- Recheck CTXR selection before committing and releasing the fallback.
+
 * Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-17
 - Preserve existing initramfs outputs during automatic kernel repair.
 
