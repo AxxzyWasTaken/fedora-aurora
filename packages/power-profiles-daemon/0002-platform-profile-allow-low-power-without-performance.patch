@@ -86,7 +86,34 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
      return self->probe_result;
 --- a/src/power-profiles-daemon.c
 +++ b/src/power-profiles-daemon.c
-@@ -1718,6 +1718,17 @@
+@@ -556,6 +556,7 @@
+                          GError                     **error)
+ {
+   PpdProfile current_profile = data->active_profile;
++  PpdProfile platform_profile = target_profile;
+ 
+   g_info ("Setting active profile '%s' for reason '%s' (current: '%s')",
+            ppd_profile_to_str (target_profile),
+@@ -571,10 +572,15 @@
+     return FALSE;
+   }
+ 
+-  /* Then try platform */
+-  if (driver_profile_support (PPD_DRIVER (data->platform_driver), target_profile) &&
++  /* A CPU-only Performance request must also release platform power saving. */
++  if (target_profile == PPD_PROFILE_PERFORMANCE &&
++      PPD_IS_DRIVER_PLATFORM_PROFILE (data->platform_driver) &&
++      !driver_profile_support (PPD_DRIVER (data->platform_driver), target_profile))
++    platform_profile = PPD_PROFILE_BALANCED;
++
++  if (driver_profile_support (PPD_DRIVER (data->platform_driver), platform_profile) &&
+       !ppd_driver_activate_profile (PPD_DRIVER (data->platform_driver),
+-                                                target_profile, reason, error)) {
++                                    platform_profile, reason, error)) {
+     g_autoptr(GError) recovery_error = NULL;
+ 
+     g_prefix_error (error, "Failed to activate platform driver '%s': ",
+@@ -1718,6 +1724,17 @@
  
    /* Set initial state either from configuration, or using the currently selected profile */
    apply_configuration (data);
@@ -106,7 +133,30 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
  
 --- a/tests/integration_test.py
 +++ b/tests/integration_test.py
-@@ -1935,8 +1935,7 @@
+@@ -675,9 +675,7 @@
+         self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("power-saver"))
+         self.assertEqual(self.get_dbus_property("ActiveProfile"), "power-saver")
+ 
+-    def test_intel_pstate(self):
+-        """Intel P-State driver (no UPower)"""
+-
++    def create_intel_pstate(self):
+         # Create 2 CPUs with preferences
+         dir1 = os.path.join(
+             self.testbed.get_root_dir(), "sys/devices/system/cpu/cpufreq/policy0/"
+@@ -705,6 +703,11 @@
+         self.write_file_contents(os.path.join(pstate_dir, "turbo_pct"), "1\n")
+         self.write_file_contents(os.path.join(pstate_dir, "status"), "active\n")
+ 
++        return dir2, pstate_dir
++
++    def test_intel_pstate(self):
++        """Intel P-State driver (no UPower)"""
++        dir2, pstate_dir = self.create_intel_pstate()
+         self.start_daemon()
+ 
+         profiles = self.get_dbus_property("Profiles")
+@@ -1935,8 +1938,7 @@
          self.assertEqual(self.get_dbus_property("ActiveProfile"), "balanced")
          self.assertEqual(self.get_dbus_property("PerformanceDegraded"), "")
  
@@ -116,7 +166,7 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          class_dir = os.path.join(
              self.testbed.get_root_dir(), "sys/class/platform-profile/platform-profile-0/"
          )
-@@ -1944,9 +1943,12 @@
+@@ -1944,9 +1946,12 @@
          self.write_file_contents(os.path.join(class_dir, "name"), "apple-clpc\n")
          self.write_file_contents(os.path.join(class_dir, "profile"), "balanced\n")
          self.write_file_contents(
@@ -132,7 +182,7 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          self.start_daemon()
          profiles = self.get_dbus_property("Profiles")
          self.assertEqual(len(profiles), 3)
-@@ -1957,6 +1959,50 @@
+@@ -1957,6 +1962,70 @@
          self.assertEqual(self.read_sysfs_file(profile), b"low-power")
          self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("performance"))
          self.assertEqual(self.read_sysfs_file(profile), b"performance")
@@ -154,6 +204,26 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
 +        with self.assertRaises(gi.repository.GLib.GError):
 +            self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("performance"))
 +        self.assertEqual(self.read_sysfs_file(path), b"balanced")
++
++    def test_platform_profile_class_cpu_performance(self):
++        """CPU-only Performance must release the platform's low-power mode."""
++        policy, _ = self.create_intel_pstate()
++        self.create_platform_profile_class_device("low-power balanced")
++        self.start_daemon()
++        profiles = self.get_dbus_property("Profiles")
++        self.assertEqual(len(profiles), 3)
++        self.assertEqual(profiles[2]["Profile"], "performance")
++        self.assertEqual(profiles[2]["CpuDriver"], "intel_pstate")
++        self.assertNotIn("PlatformDriver", profiles[2])
++
++        path = "sys/class/platform-profile/platform-profile-0/profile"
++        self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("power-saver"))
++        self.assertEqual(self.read_sysfs_file(path), b"low-power")
++        self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("performance"))
++        self.assertEqual(self.read_sysfs_file(path), b"balanced")
++        energy_prefs = os.path.join(policy, "energy_performance_preference")
++        self.assert_file_eventually_contains(energy_prefs, "performance")
++        self.assertEqual(self.get_dbus_property("ActiveProfile"), "performance")
 +
 +    def test_platform_profile_class_loses_performance(self):
 +        """An old Performance preference must not select an unavailable profile."""
