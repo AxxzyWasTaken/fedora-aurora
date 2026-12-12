@@ -1,6 +1,6 @@
 Name: update-aura
 Version: 20261124
-Release: 13%{?dist}.aurora
+Release: 14%{?dist}.aurora
 Summary: Transactional Aurora Stage 2 updates with retained-kernel DTB checks
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -175,9 +175,22 @@ AURORA_RPM_TRANSACTION_PID=$PPID %{_sbindir}/update-aura --transaction-begin || 
 %config(noreplace) %{_sysconfdir}/sysconfig/update-aura
 
 %changelog
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-14
+- Retain interrupted initramfs repairs across CTXR updater upgrades.
+- Honor inline GRUB defaults and keep direct updates clear of trial markers.
+
 * Sat Dec 12 2026 Aurora Silicon <hey@djdev.me> - 20261124-13
 - Verify the previous Stage 2 on fallback and pin CTXR publication.
 - Add explicit recovery for a measured boot with a matching pin.
+
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-11.3
+- Keep kernel repair pending when GRUB wrote the entry but the initramfs is missing or incomplete.
+
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-11.2
+- Preserve the fallback when a direct Stage 2 update finds an aura-try marker.
+
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-11.1
+- Honor inline GRUB defaults guarded by an empty boot_once when selecting DTBs.
 
 * Wed Dec 09 2026 Ryan Murray <ryan@aurorasilicon.org> - 20261124-11
 - Also hold legacy /run/lock/update-m1n1.lock (fd 8) after
