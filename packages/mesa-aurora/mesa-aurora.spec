@@ -1,4 +1,4 @@
-%global commit 1e24db0a97b4bd23e15e6830a456b628704aadf3
+%global commit 6da6f4cf51c38b0ad8ba8df33fd0de97e03be313
 %global mesa_libclc_version 22.1.8.3
 %global debug_package %{nil}
 Name: mesa-aurora
@@ -251,7 +251,7 @@ strings "$vulkan_driver" | grep -F "Mesa " | grep -F "(git-$(echo %{commit} | cu
 
 %changelog
 * Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-1
-- Track Mesa 1e24db0a97b4 with device selection retained.
+- Track Mesa 6da6f4cf51c3 with device selection retained.
 
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 26.3.0-47
 - Build and ship Mesa's Vulkan device-select implicit layer in

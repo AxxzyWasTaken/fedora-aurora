@@ -9,11 +9,11 @@
   },
   "kernel-aurora": {
     "repository": "https://github.com/aurora-silicon/linux",
-    "commit": "f9289dda9c2d3127ee2b03c4044c36a8f364e89a",
+    "commit": "9d743761e31030059fbf8d59df5a987f52669183",
     "version": "7.3.0",
-    "source_url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/f9289dda9c2d3127ee2b03c4044c36a8f364e89a",
-    "archive_root": "linux-f9289dda9c2d3127ee2b03c4044c36a8f364e89a",
-    "sha256": "64345a1bb24d8fd8e845f6d49dd5d076164a8364c58c4145bf94940e775207c4"
+    "source_url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/9d743761e31030059fbf8d59df5a987f52669183",
+    "archive_root": "linux-9d743761e31030059fbf8d59df5a987f52669183",
+    "sha256": "6b55a6a3ea2be54f27db65683068e2f46910e6847b7f8d514f80c4681870dca8"
   },
   "aura": {
     "repository": "https://github.com/aurora-silicon/aura",
@@ -33,11 +33,11 @@
   },
   "mesa-aurora": {
     "repository": "https://github.com/aurora-silicon/mesa",
-    "commit": "1e24db0a97b4bd23e15e6830a456b628704aadf3",
+    "commit": "6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
     "version": "27.0.0",
-    "source_url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/1e24db0a97b4bd23e15e6830a456b628704aadf3",
-    "archive_root": "mesa-1e24db0a97b4bd23e15e6830a456b628704aadf3",
-    "sha256": "5b4f240504f8d0913b5906d7bd736ae91c60f211a9e0a3e698c63f5cdc3cd7e3",
+    "source_url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
+    "archive_root": "mesa-6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
+    "sha256": "d94a9d4d60f360f4357286e8f537bdaa1abbc3cf444dec81a69314237c74ed20",
     "extra_sources": {
       "syn": {
         "source_url": "https://static.crates.io/crates/syn/2.0.87/download",
@@ -200,11 +200,11 @@
   },
   "mesa-aurora-fex-guest": {
     "repository": "https://github.com/aurora-silicon/mesa",
-    "commit": "1e24db0a97b4bd23e15e6830a456b628704aadf3",
+    "commit": "6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
     "version": "27.0.0",
-    "source_url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/1e24db0a97b4bd23e15e6830a456b628704aadf3",
-    "archive_root": "mesa-1e24db0a97b4bd23e15e6830a456b628704aadf3",
-    "sha256": "5b4f240504f8d0913b5906d7bd736ae91c60f211a9e0a3e698c63f5cdc3cd7e3",
+    "source_url": "https://codeload.github.com/aurora-silicon/mesa/tar.gz/6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
+    "archive_root": "mesa-6da6f4cf51c38b0ad8ba8df33fd0de97e03be313",
+    "sha256": "d94a9d4d60f360f4357286e8f537bdaa1abbc3cf444dec81a69314237c74ed20",
     "extra_sources": {
       "syn": {
         "source_url": "https://static.crates.io/crates/syn/2.0.87/download",
