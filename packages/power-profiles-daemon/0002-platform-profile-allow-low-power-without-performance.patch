@@ -133,7 +133,25 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
  
 --- a/tests/integration_test.py
 +++ b/tests/integration_test.py
-@@ -675,9 +675,7 @@
+@@ -366,6 +366,17 @@
+             os.path.join(acpi_dir, "platform_profile_choices"), "\n"
+         )
+ 
++    def load_platform_profile(self):
++        acpi_dir = os.path.join(self.testbed.get_root_dir(), "sys/firmware/acpi/")
++        self.write_file_contents(
++            os.path.join(acpi_dir, "platform_profile_choices"),
++            "low-power\nbalanced\nperformance\n",
++        )
++        # Opening with "wb" can trigger a probe before the write.
++        # Overwrite the initial newline without truncating the watched file.
++        with open(os.path.join(acpi_dir, "platform_profile"), "r+b") as profile:
++            profile.write(b"performance\n")
++
+     def create_platform_profile(self):
+         acpi_dir = os.path.join(self.testbed.get_root_dir(), "sys/firmware/acpi/")
+         os.makedirs(acpi_dir, exist_ok=True)
+@@ -675,9 +686,7 @@
          self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("power-saver"))
          self.assertEqual(self.get_dbus_property("ActiveProfile"), "power-saver")
  
@@ -144,7 +162,7 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          # Create 2 CPUs with preferences
          dir1 = os.path.join(
              self.testbed.get_root_dir(), "sys/devices/system/cpu/cpufreq/policy0/"
-@@ -705,6 +703,11 @@
+@@ -705,6 +714,11 @@
          self.write_file_contents(os.path.join(pstate_dir, "turbo_pct"), "1\n")
          self.write_file_contents(os.path.join(pstate_dir, "status"), "active\n")
  
@@ -156,7 +174,23 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          self.start_daemon()
  
          profiles = self.get_dbus_property("Profiles")
-@@ -1935,8 +1938,7 @@
+@@ -1918,14 +1932,7 @@
+         profiles = self.get_dbus_property("Profiles")
+         self.assertEqual(len(profiles), 2)
+ 
+-        acpi_dir = os.path.join(self.testbed.get_root_dir(), "sys/firmware/acpi/")
+-        self.write_file_contents(
+-            os.path.join(acpi_dir, "platform_profile_choices"),
+-            "low-power\nbalanced\nperformance\n",
+-        )
+-        self.write_file_contents(
+-            os.path.join(acpi_dir, "platform_profile"), "performance\n"
+-        )
++        self.load_platform_profile()
+ 
+         # Wait for profiles to get reloaded
+         self.assert_eventually(lambda: len(self.get_dbus_property("Profiles")) == 3)
+@@ -1935,8 +1942,7 @@
          self.assertEqual(self.get_dbus_property("ActiveProfile"), "balanced")
          self.assertEqual(self.get_dbus_property("PerformanceDegraded"), "")
  
@@ -166,7 +200,7 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          class_dir = os.path.join(
              self.testbed.get_root_dir(), "sys/class/platform-profile/platform-profile-0/"
          )
-@@ -1944,9 +1946,12 @@
+@@ -1944,9 +1950,12 @@
          self.write_file_contents(os.path.join(class_dir, "name"), "apple-clpc\n")
          self.write_file_contents(os.path.join(class_dir, "profile"), "balanced\n")
          self.write_file_contents(
@@ -182,7 +216,7 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
          self.start_daemon()
          profiles = self.get_dbus_property("Profiles")
          self.assertEqual(len(profiles), 3)
-@@ -1957,6 +1962,70 @@
+@@ -1957,6 +1966,70 @@
          self.assertEqual(self.read_sysfs_file(profile), b"low-power")
          self.set_dbus_property("ActiveProfile", GLib.Variant.new_string("performance"))
          self.assertEqual(self.read_sysfs_file(profile), b"performance")
@@ -253,3 +287,19 @@ Keep legacy ACPI detection and independent CPU driver choices unchanged.
  
      def test_hp_wmi(self):
          # Uses cool instead of low-power
+@@ -2380,14 +2453,7 @@
+         self.start_daemon()
+         self.assertEqual(self.get_dbus_property("ActiveProfile"), "balanced")
+ 
+-        acpi_dir = os.path.join(self.testbed.get_root_dir(), "sys/firmware/acpi/")
+-        self.write_file_contents(
+-            os.path.join(acpi_dir, "platform_profile_choices"),
+-            "low-power\nbalanced\nperformance\n",
+-        )
+-        self.write_file_contents(
+-            os.path.join(acpi_dir, "platform_profile"), "performance\n"
+-        )
++        self.load_platform_profile()
+ 
+         self.assert_dbus_property_eventually_is("ActiveProfile", "power-saver")
+ 
