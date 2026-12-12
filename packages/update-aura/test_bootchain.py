@@ -1006,14 +1006,96 @@ class TrialTests(unittest.TestCase):
         self.assertIn(self.dtb('j700', 1), self.candidate.read_bytes())
         self.assertNotIn(self.dtb('j413', 1), self.candidate.read_bytes())
 
-    def test_ctxr_commit_replaces_only_the_ctxr_slot(self):
-        self.ctxr_setup()
-        self.apply()
-        payload = self.candidate.read_bytes()
+    def ctxr_trial_boot(self):
         self.marker.write_bytes(b'spent\nm1n1/boot-ctxr.bin.next\n')
         self.put('/proc/device-tree/chosen/aurora,trial', b'm1n1/boot-ctxr.bin.next\0')
         self.sane()
         self.measure_ctxr(self.candidate)
+        self.put('/proc/sys/kernel/osrelease', b'7.3\n')
+        self.measure_dtb(self.dtb('j700', 1))
+
+    def measure_dtb(self, blob, index=1):
+        node = f'/proc/device-tree/chosen/aurora,boot-security/measurement@{index}'
+        self.put(node + '/stage', b'stage2\0')
+        self.put(node + '/component', b'dtb\0')
+        return self.put(node + '/sha256', hashlib.sha256(blob).digest())
+
+    def assert_ctxr_unchanged(self, operation):
+        def snapshot():
+            return {p: p.read_bytes() for directory in ('esp', 'var/lib/aurora-stage2')
+                    for p in (self.root / directory).rglob('*') if p.is_file()}
+
+        before = snapshot()
+        with self.assertRaises(bootchain.Refused):
+            operation()
+        self.assertEqual(snapshot(), before)
+
+    def test_ctxr_commit_requires_one_matching_measured_tree(self):
+        self.ctxr_setup()
+        self.apply()
+        self.ctxr_trial_boot()
+        digest = self.measure_dtb(self.dtb('j700', 2))
+        self.assert_ctxr_unchanged(self.commit)
+        digest.unlink()
+        self.assert_ctxr_unchanged(self.commit)
+        digest.write_bytes(b'bad')
+        self.assert_ctxr_unchanged(self.commit)
+        self.measure_dtb(self.dtb('j700', 1))
+        self.measure_dtb(self.dtb('j700', 2), index=2)
+        self.assert_ctxr_unchanged(self.commit)
+
+    def test_ctxr_commit_requires_running_and_selected_trial_kernel(self):
+        self.ctxr_setup()
+        self.apply()
+        self.ctxr_trial_boot()
+        self.put('/proc/sys/kernel/osrelease', b'7.2\n')
+        self.assert_ctxr_unchanged(self.commit)
+        self.put('/proc/sys/kernel/osrelease', b'7.3\n')
+        self.kernel('7.4', board='j700')
+        self.put('/boot/grub2/grubenv', b'saved_entry=abc-7.4\n')
+        self.assert_ctxr_unchanged(self.commit)
+
+    def test_ctxr_retry_and_commit_recheck_same_version_tree(self):
+        self.ctxr_setup()
+        self.apply()
+        self.marker.write_bytes(b'spent\nm1n1/boot-ctxr.bin.next\n')
+        self.kernel('7.3', 2, board='j700')
+        self.assert_ctxr_unchanged(bootchain.Update(self.root, self.env).retry_trial)
+        self.ctxr_trial_boot()
+        self.assert_ctxr_unchanged(self.commit)
+
+    def test_ctxr_recovery_rechecks_selection_before_removing_pin(self):
+        self.ctxr_setup()
+        self.apply()
+        self.ctxr_trial_boot()
+        with patch.object(bootchain.Update, 'clear_pin', side_effect=OSError('interrupted')):
+            with self.assertRaises(OSError):
+                self.commit()
+        (self.root / 'proc/device-tree/chosen/aurora,trial').unlink()
+        self.measure_ctxr(self.ctxr.with_name('boot-ctxr.bin.prev'))
+        self.measure_dtb(self.dtb('j700', 2))
+        self.kernel('7.3', 2, board='j700')
+        self.assert_ctxr_unchanged(bootchain.Update(self.root, self.env).recover_ctxr)
+        self.kernel('7.3', 1, board='j700')
+        self.assertEqual(bootchain.main(['--recover-ctxr'], self.root, self.env), 0)
+        self.assertFalse((self.ctxr.parent / 'ctxr.pin').exists())
+
+    def test_ctxr_commit_accepts_another_selected_firmware_profile(self):
+        self.ctxr_setup()
+        second = self.dtb('j700', 2)
+        self.put('/usr/lib/modules/7.3/dtb/apple/t8140-j700-alt.dtb', second)
+        self.apply()
+        self.ctxr_trial_boot()
+        self.measure_dtb(second)
+        payload = self.candidate.read_bytes()
+        self.commit()
+        self.assertEqual(self.ctxr.read_bytes(), payload)
+
+    def test_ctxr_commit_replaces_only_the_ctxr_slot(self):
+        self.ctxr_setup()
+        self.apply()
+        payload = self.candidate.read_bytes()
+        self.ctxr_trial_boot()
         self.commit()
         self.assertEqual(self.target.read_bytes(), b'GOOD-STAGE2')
         self.assertEqual(self.ctxr.read_bytes(), payload)

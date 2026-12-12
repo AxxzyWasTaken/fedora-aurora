@@ -1,6 +1,6 @@
 Name: update-aura
 Version: 20261124
-Release: 15%{?dist}.aurora
+Release: 16%{?dist}.aurora
 Summary: Transactional Aurora Stage 2 updates with retained-kernel DTB checks
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -175,6 +175,9 @@ AURORA_RPM_TRANSACTION_PID=$PPID %{_sbindir}/update-aura --transaction-begin || 
 %config(noreplace) %{_sysconfdir}/sysconfig/update-aura
 
 %changelog
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-16
+- Match CTXR trials to the selected kernel and measured device tree.
+
 * Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 20261124-15
 - Require kernel images before accepting retained Stage 2 device trees.
 

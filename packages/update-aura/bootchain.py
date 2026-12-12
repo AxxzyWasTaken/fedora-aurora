@@ -776,6 +776,14 @@ class Update:
         release = aura_release(*self.stage1_version())
         return release is not None and release >= TRIAL_STAGE1
 
+    def boot_measurements(self, stage, component):
+        chosen = self.path('/proc/device-tree/chosen')
+        for entry in sorted((chosen / 'aurora,boot-security').glob('measurement@*')):
+            fields = {name: (entry / name).read_bytes().rstrip(b'\0') if (entry / name).is_file() else b''
+                      for name in ('stage', 'component')}
+            if fields == {'stage': stage, 'component': component}:
+                yield (entry / 'sha256').read_bytes() if (entry / 'sha256').is_file() else b''
+
     def stage1_loaded(self):
         """The SHA-256 digests this boot's Stage 1 recorded for the image it loaded.
 
@@ -786,12 +794,8 @@ class Update:
         """
         chosen = self.path('/proc/device-tree/chosen')
         digests = set()
-        for entry in sorted((chosen / 'aurora,boot-security').glob('measurement@*')):
-            fields = {name: (entry / name).read_bytes().rstrip(b'\0') if (entry / name).is_file() else b''
-                      for name in ('stage', 'component')}
-            if fields == {'stage': b'stage1', 'component': b'next-stage'}:
-                digest = (entry / 'sha256').read_bytes() if (entry / 'sha256').is_file() else b''
-                digests.add(digest.hex() if len(digest) == 32 and any(digest) else '')
+        for digest in self.boot_measurements(b'stage1', b'next-stage'):
+            digests.add(digest.hex() if len(digest) == 32 and any(digest) else '')
         for line in sorted(chosen.glob('aurora,measure-*')):
             fields = line.read_bytes().rstrip(b'\0').split(b';')
             if len(fields) == 7 and fields[0] == b'stage1' and fields[2] == b'next-stage':
@@ -972,11 +976,30 @@ class Update:
             raise OSError(error, os.strerror(error), str(dest))
         sync_dir(dest.parent)
 
+    def verify_ctxr_selection(self, details, payload, *, trial_boot=False):
+        # The saved entry and even the DTBs of the same kernel release can
+        # change between arming, booting and making a trial permanent.
+        selected, _, _, planned = self.plan()
+        board = self.board()
+        trees = self.board_dtbs(planned, board)
+        if (selected != details['kernel'] or self.selected_generation != details['generation']
+                or not trees or self.board_dtbs(payload[details['dtb_offset']:], board) != trees):
+            raise Refused('CTXR trial no longer matches the selected kernel and device trees')
+        if trial_boot:
+            release = self.path('/proc/sys/kernel/osrelease')
+            if not release.is_file() or release.read_text().strip() != selected:
+                raise Refused('CTXR trial did not boot the selected kernel')
+            # Stage 2 chooses one of the board's firmware profiles.
+            measured = list(self.boot_measurements(b'stage2', b'dtb'))
+            if len(measured) != 1 or measured[0] not in {hashlib.sha256(tree).digest() for tree in trees}:
+                raise Refused('missing, ambiguous or mismatched CTXR device tree measurement')
+
     def publish_ctxr(self, paths, details, attempt, payload, previous):
         target, candidate, receipt, marker, relative = paths
         backup, older = self.backup_paths(target)
         pin, temp = target.parent / 'ctxr.pin', target.parent / 'ctxr.tmp'
         self.pin_capability(payload)
+        self.verify_ctxr_selection(details, payload, trial_boot=True)
         digest = hashlib.sha256(previous).digest()
         if (not previous or max(len(previous), len(payload)) > 16 * 1024 * 1024
                 or details.get('previous_sha256') != digest.hex()
@@ -1074,6 +1097,8 @@ class Update:
             raise Refused('CTXR rollback missing')
         self.pin_capability((target if live == before else backup).read_bytes())
         if recorded == dict(details, result='committed'):
+            # This boot measured the pinned fallback, not the published trial.
+            self.verify_ctxr_selection(details, target.read_bytes())
             self.finish_ctxr(paths, details)
             return
         if (recorded != details or (live, trial) not in ((before, after), (after, None), (None, after))
@@ -1413,9 +1438,12 @@ class Update:
                                         or 'backup_sha256' not in details
                                         or self.file_hash(self.backup_paths(target)[0]) != details['backup_sha256']):
             raise Refused('CTXR retry parent or backup changed')
-        selected, _, _, _ = self.plan()
-        if details['kernel'] != selected:
-            raise Refused(f'spent trial is for kernel {details["kernel"]}, not {selected}')
+        if self.pin_target(target):
+            self.verify_ctxr_selection(details, payload)
+        else:
+            selected, _, _, _ = self.plan()
+            if details['kernel'] != selected:
+                raise Refused(f'spent trial is for kernel {details["kernel"]}, not {selected}')
         hold = self.stage1_hold(target) or self.downgrade_hold(payload)
         if hold:
             raise Refused(hold)
