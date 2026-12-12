@@ -21,8 +21,8 @@ export default class AuroraTopBarPreferences extends ExtensionPreferences {
         });
 
         const heightRow = new Adw.SwitchRow({
-            title: 'Match display cutout height',
-            subtitle: 'Resize the top bar from detected cutout geometry, accounting for resolution and scaling. Turn off to use GNOME’s default height with no height modifications applied.',
+            title: 'Fit top bar around camera cutout',
+            subtitle: 'Make the top bar taller when needed. Turn off to let GNOME or another extension set its height.',
         });
 
         settings.bind(
