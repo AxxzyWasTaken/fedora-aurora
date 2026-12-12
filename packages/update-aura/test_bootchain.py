@@ -2841,6 +2841,32 @@ class RefusedAddTests(unittest.TestCase):
             self.update().apply()
         self.assert_trial_for(self.NEW)
 
+    def test_missing_added_image_cannot_finish_on_the_kept_trees(self):
+        self.boot_setup()
+        self.install(self.NEW, 6)
+        (self.root / f'usr/lib/modules/{self.NEW}/vmlinuz').unlink()
+        status, log = self.kernel_install_add(self.NEW)
+        self.assert_stopped(status, log, self.NEW)
+        self.assert_no_trial()
+
+    def test_empty_added_image_cannot_stage_a_trial_or_finish(self):
+        self.boot_setup()
+        self.install(self.NEW, 6)
+        self.put(f'/usr/lib/modules/{self.NEW}/vmlinuz', b'')
+        status, log = self.kernel_install_add(self.NEW)
+        self.assert_stopped(status, log, self.NEW)
+        self.assert_no_trial()
+
+    def test_empty_retained_image_cannot_vouch_for_the_kept_trees(self):
+        self.boot_setup()
+        self.stale_kernel()
+        self.install(self.NEW, 6)
+        self.put(f'/usr/lib/modules/{self.DEFAULT}/vmlinuz', b'')
+        status, log = self.kernel_install_add(self.NEW)
+        self.assert_stopped(status, log, self.NEW)
+        self.assertIn('no installed kernel of DT ABI generation', log)
+        self.assert_no_trial()
+
     def test_a_kernel_of_another_generation_than_the_kept_trees_stops_kernel_install(self):
         # Generation 1 fallbacks refuse generation 2 trees, and the kept
         # generation 1 trees are not shown to boot the new kernel.

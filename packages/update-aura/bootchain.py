@@ -649,8 +649,8 @@ class Update:
         trees = {}
         generations = {version: self.generation(version) for version in images}
         for version, image in images.items():
-            if not image.is_file():
-                raise Refused(f'kernel image missing for BLS entry {version}')
+            if not _nonempty_file(image):
+                raise Refused(f'kernel image missing or empty for {version}')
             try:
                 own = self.tree(self.dtb_dir(version))
             except Refused:
@@ -1872,11 +1872,16 @@ class Update:
             board = self.board()
             if board is None:
                 raise Refused("this Mac's board is unknown")
+            # kernel_images() also includes the requested add and BLS entries
+            # whose images may be missing. A leftover DTB alone proves nothing.
+            images = self.kernel_images()
+            if not _nonempty_file(images[self.version]):
+                raise Refused(f'kernel image missing or empty for {self.version}')
             generation = self.generation(self.version)
             shipped = {}
-            for version in self.kernel_images():
+            for version, image in images.items():
                 try:
-                    if self.generation(version) != generation:
+                    if not _nonempty_file(image) or self.generation(version) != generation:
                         continue
                     for blob in self.tree(self.dtb_dir(version)).proof(board).values():
                         shipped.setdefault(blob, version)
