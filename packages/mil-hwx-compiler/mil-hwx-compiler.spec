@@ -28,7 +28,7 @@ Provides: bundled(libobjc2)
 Provides: bundled(gnustep-base)
 
 %description
-MIT-licensed mil-hwxc from upstream v0.3.5, with a private ARC-capable
+MIT-licensed mil-hwxc from upstream v0.3.6, with a private ARC-capable
 GNUstep runtime (MIT / LGPL-2.1-or-later). Compiles open MIL input without
 Apple frameworks, firmware, models or a device. Does not install a driver.
 
