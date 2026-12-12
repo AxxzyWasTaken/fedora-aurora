@@ -1389,6 +1389,12 @@ class Update:
         sync_dir(attempt.parent.parent)
         replace_file(attempt, (json.dumps(details, sort_keys=True) + '\n').encode())
         self.flush_esp()
+        if self.pin_target(target):
+            # The flush can outlast a change to GRUB, the installed DTBs
+            # or the trial owner. Leave the attempt unarmed on drift.
+            self.verify_ctxr_selection(details, payload)
+            if self.check_trial_owner(self.trial_paths()) != current:
+                raise Refused('aura-try changed before arming the CTXR trial')
         temporary = marker.with_name(marker.name + '.tmp')
         if temporary.is_symlink():
             raise Refused('aura-try.tmp is a symlink')
@@ -1464,7 +1470,7 @@ class Update:
         os.replace(temporary, marker)
         sync_dir(marker.parent)
         self.flush_esp()
-        print(f'Stage 2 trial rearmed for kernel {selected} at {relative}, sha256 {digest}; '
+        print(f'Stage 2 trial rearmed for kernel {details["kernel"]} at {relative}, sha256 {digest}; '
               f'live image kept; the next boot tries it once (unlock the disk in that boot '
               f'so it can commit)')
 

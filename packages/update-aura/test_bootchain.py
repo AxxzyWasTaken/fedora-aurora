@@ -1064,6 +1064,54 @@ class TrialTests(unittest.TestCase):
         self.ctxr_trial_boot()
         self.assert_ctxr_unchanged(self.commit)
 
+    def test_ctxr_recheck_tree_before_arming(self):
+        self.ctxr_setup()
+
+        def change_tree():
+            if not self.marker.exists():
+                self.kernel('7.3', 2, board='j700')
+
+        self.flush.side_effect = change_tree
+        with self.assertRaisesRegex(bootchain.Refused, 'selected kernel'):
+            self.apply()
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+        receipt = self.candidate.with_name(self.candidate.name + '.json')
+        self.assertEqual(self.attempt(self.candidate.read_bytes()).read_bytes(), receipt.read_bytes())
+        self.flush.side_effect = None
+        self.kernel('7.3', board='j700')
+        self.apply()
+        self.assertFalse(self.marker.exists())
+
+    def test_ctxr_recheck_default_before_arming(self):
+        self.ctxr_setup()
+        self.kernel('7.4', board='j700')
+        default = self.put('/boot/grub2/grubenv', b'saved_entry=abc-7.3\n')
+        self.flush.side_effect = lambda: default.write_bytes(b'saved_entry=abc-7.4\n')
+        with self.assertRaisesRegex(bootchain.Refused, 'selected kernel'):
+            self.apply()
+        self.assertFalse(self.marker.exists())
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+
+    def test_ctxr_retry_reports_armed_kernel(self):
+        self.ctxr_setup()
+        self.apply()
+        self.marker.write_bytes(b'spent\nm1n1/boot-ctxr.bin.next\n')
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            self.assertEqual(bootchain.main(['--retry'], self.root, self.env), 0)
+        self.assertIn('rearmed for kernel 7.3 at m1n1/boot-ctxr.bin.next', log.getvalue())
+        self.assertEqual(self.marker.read_bytes(), b'armed\nm1n1/boot-ctxr.bin.next\n')
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+
+    def test_ctxr_preserves_foreign_marker_arriving_during_flush(self):
+        self.ctxr_setup()
+        foreign = b'spent\nm1n1/lab.bin\n'
+        self.flush.side_effect = lambda: self.marker.write_bytes(foreign)
+        with self.assertRaisesRegex(bootchain.Refused, 'another aura-try'):
+            self.apply()
+        self.assertEqual(self.marker.read_bytes(), foreign)
+        self.assertEqual(self.ctxr.read_bytes(), b'GOOD-CTXR')
+
     def test_ctxr_tree_change_during_publication_preserves_rollback(self):
         self.ctxr_setup()
         self.apply()
