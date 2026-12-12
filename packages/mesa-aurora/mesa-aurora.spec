@@ -168,7 +168,7 @@ install -pm644 "%{SOURCE10}" LICENSE.mesa-libclc
 export MESA_GIT_SHA1_OVERRIDE=%{commit}
 options=(--prefix=/usr --libdir=lib64 --libexecdir=libexec --buildtype=release --wrap-mode=nodownload
   -Dplatforms=x11,wayland -Dgallium-drivers=asahi,radeonsi,r600,r300,iris,crocus,nouveau,zink,softpipe -Dvulkan-drivers=asahi,amd,intel,intel_hasvk,nouveau
-  -Damd-use-llvm=false -Dgallium-va=enabled
+  -Damd-options= -Dgallium-va=enabled
   -Degl=enabled -Dgbm=enabled -Dglx=dri -Dgles1=enabled -Dgles2=enabled
   -Dglvnd=enabled -Dvideo-codecs=all -Dvulkan-layers=device-select
   -Dexpat=enabled -Dzstd=enabled -Dlmsensors=enabled -Dlibunwind=disabled -Dvalgrind=disabled)

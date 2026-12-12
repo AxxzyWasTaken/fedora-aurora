@@ -665,6 +665,17 @@ class SpecTests(unittest.TestCase):
         self.assertIn('Requires: mesa-dri-drivers = %{epoch}:%{version}-%{release}', guest)
         self.assertIn('Requires: mesa-vulkan-drivers = %{epoch}:%{version}-%{release}', guest)
 
+    def test_mesa_disables_amd_llvm_with_empty_option_list(self):
+        # Mesa 27 forwards the old boolean to an array, where "false" is invalid.
+        for name, array in (('mesa-aurora', 'options'), ('mesa-aurora-fex-guest', 'common')):
+            for overlay in ('', 'f45'):
+                with self.subTest(package=name, release=overlay or 'f44'):
+                    spec = (ROOT / 'packages' / name / overlay / (name + '.spec')).read_text()
+                    args = shlex.split(spec.split(array + '=(', 1)[1].split(')', 1)[0])
+                    self.assertEqual([arg for arg in args if arg.startswith('-Damd-options=')],
+                                     ['-Damd-options='])
+                    self.assertNotIn('-Damd-use-llvm=', spec)
+
     def test_mesa_aurora_ships_vulkan_device_select_layer(self):
         import sys
         sys.path.insert(0, str(ROOT / 'scripts'))
