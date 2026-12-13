@@ -4,8 +4,11 @@ Aurora's kernel exposes AVD through the standard V4L2 stateless Request API.
 `libva-v4l2-request-avd` installs Aurora's fork, `aurora-silicon/libva-v4l2_request`,
 pinned to a commit of its `avd-fixes` branch, as the VA-API bridge used by
 desktop players and browsers. Driver fixes land in that fork first. It ships
-no firmware, browser preference, global environment variable, or sandbox
-exception.
+no firmware, browser preference, global `LIBVA_DRIVER_NAME` override, or
+sandbox exception. It does ship `/usr/lib/environment.d/60-aurora-vaapi.conf`
+and `/etc/profile.d/aurora-vaapi.sh` setting `GST_VA_ALL_DRIVERS=1` (preserving
+any explicit user value) so GStreamer's `gst-plugin-va` accepts the
+`v4l2_request` driver alongside Intel/AMD/NVIDIA drivers.
 
 ## Driver discovery
 
