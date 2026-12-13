@@ -81,7 +81,15 @@ fi
 
 %preun
 # A failing %%preun would block the erase; the helper reports what it left.
-if [ $1 -eq 0 ]; then
+if [ "$1" -eq 0 ]; then
+    # Run ExecStop before unlinking the unit. Fedora's user manager reload
+    # would otherwise lose the logout hook. Leave user enablement alone.
+    for uid in $(systemctl list-units --state=active --plain --no-legend --no-pager 'user@*.service' 2>/dev/null |
+                 sed -nE 's/^user@([0-9]+)\.service[[:space:]].*/\1/p'); do
+        userdbctl user --disposition=regular "$uid" >/dev/null 2>&1 || continue
+        SYSTEMD_BUS_TIMEOUT=15s systemctl --user -M "$uid@" --no-ask-password \
+            stop aurora-flatpak-gl-user.service >/dev/null 2>&1 || :
+    done
     %{_libexecdir}/aurora-flatpak-gl/aurora-flatpak-gl disable >/dev/null || :
 fi
 

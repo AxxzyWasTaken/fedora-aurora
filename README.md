@@ -20,9 +20,10 @@ The platform includes `avd-fw` from Aurora's firmware fork and `upower` from Aur
 Flatpak ignores system overrides for user-installed apps. At login,
 `aurora-flatpak-gl-user.service` copies the four graphics defaults into
 the user's global Flatpak overrides. These apply to both install scopes.
-Explicit user settings and unsets take precedence. The service removes
-only unchanged values it added when the user manager stops. After an
-upgrade, start a fresh login session and restart apps. To opt out of the
+Explicit user settings and unsets take precedence. When the user manager
+stops or the RPM is removed, the service removes only unchanged values
+it added. Upgrades leave running sessions alone. After an upgrade,
+start a fresh login session and restart apps. To opt out of the
 user defaults, run `systemctl --user mask --now aurora-flatpak-gl-user.service`.
 
 ## Updates and distribution
