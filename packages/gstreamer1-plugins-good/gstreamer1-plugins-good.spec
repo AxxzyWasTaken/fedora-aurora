@@ -36,9 +36,9 @@
 Name:           gstreamer1-plugins-good
 Version:        1.28.9
 %if 0%{?fedora} >= 45
-Release:        2%{?dist}.aurora1
+Release:        2%{?dist}.aurora2
 %else
-Release:        1%{?dist}.aurora3
+Release:        1%{?dist}.aurora4
 %endif
 Summary:        GStreamer plugins with good code and licensing
 
@@ -69,12 +69,16 @@ Patch902:       0003-v4l2videoenc-offset-DTS-and-set-min-pts-when-B-frames.patch
 # Aurora: register V4L2 JPEG decoders at secondary rank so decodebin prefers
 # software jpegdec for progressive/4:1:1/non-standard-MCU JPEGs (#651)
 Patch903:       0004-v4l2videodec-register-JPEG-decoders-at-secondary-rank.patch
+Patch904:       gst-plugins-good-p216-p416.patch
+# Preserve ProRes profile tags through Matroska remux.
+Patch905:       0005-matroska-preserve-ProRes-profile-tags.patch
 
 BuildRequires:  meson >= 0.48.0
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
 BuildRequires:  gstreamer1-devel >= %{version}
 BuildRequires:  gstreamer1-plugins-base-devel >= %{version}
+BuildRequires:  gstreamer1-video-formats-p216-p416-devel
 
 BuildRequires:  cairo-devel >= 1.10.0
 BuildRequires:  cairo-gobject-devel >= 1.10.0
@@ -126,6 +130,7 @@ BuildRequires:  libraw1394-devel
 
 # The soup elements dynamically load either version of libsoup at runtime,
 # defaulting to libsoup3 if libsoup2 is not already loaded in the process
+Requires:       gstreamer1-video-formats-p216-p416%{?_isa}
 Recommends:     libsoup3%{?_isa}
 
 # Obsoletes/Provides moved from plugins-bad-free
