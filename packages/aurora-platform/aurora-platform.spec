@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 70%{?dist}
+Release: 71%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -445,11 +445,14 @@ fi
 %{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml
 
 %changelog
-* Sun Dec 13 2026 AxxzyWasTaken <axxzytte@gmail.com> - 44-70
+* Sun Dec 13 2026 AxxzyWasTaken <axxzytte@gmail.com> - 44-71
 - Pass arm64.nosme by default in %%posttrans core on systems without an
   explicit arm64.nosme or id_aa64pfr1.sme= / id-aa64pfr1.sme= override,
   avoiding SIGILL in userspace that assumes SME implies SVE on Apple Silicon
   M4/M5/Neo Macs (aurora-silicon/linux#5960). Safe no-op on M1-M3.
+
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 44-70
+- Match SoC-prefixed DCP/display-subsystem modaliases and coldplug SPMI/USB4 display chains in early-kms
 
 * Sat Dec 12 2026 Cameron VanNatta <33290963+Noremacam@users.noreply.github.com> - 44-69
 - aurora-gnome-topbar: enable aurora-topbar@aurorasilicon.org in gdm and

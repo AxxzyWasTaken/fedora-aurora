@@ -337,8 +337,8 @@ class SpecTests(unittest.TestCase):
         self.assertIn('udevadm wait --timeout=2 "/dev/dri/by-path/platform-${dev##*/}-card"', wait)
         self.assertRegex(setup, r'(?m)^\s+inst_hook pre-trigger \d+ "\$moddir/aurora-early-kms\.sh"$')
         hook = (d / 'aurora-early-kms.sh').read_text()
-        self.assertIn("*Capple,display-subsystem*|*Capple,dcp*)", hook)
-        self.assertIn('*Capple,*atcphy*|*Capple,*-i2cC*|*Capple,i2c)', hook)
+        self.assertIn("*Capple,*display-subsystem|*Capple,*display-subsystemC*|*Capple,*dcp|*Capple,*dcpC*|*Capple,*dcpext|*Capple,*dcpextC*)", hook)
+        self.assertIn('*Capple,*atcphy*|*Capple,*-dp-phy|*Capple,*-dp-phyC*|*Capple,*-combo-phy|*Capple,*-combo-phyC*|*Capple,*-dptx-phy|*Capple,*-dptx-phyC*|*Capple,*-display-crossbar|*Capple,*-display-crossbarC*|*Capple,*-i2cC*|*Capple,i2c|*Capple,*spmi|*Capple,*spmiC*|*Capple,*-usb4-acio|*Capple,*-usb4-acioC*|*Capple,*-usb4-nhi|*Capple,*-usb4-nhiC*)', hook)
         self.assertIn('supplier:*', hook)
         self.assertIn('udevadm trigger --action=add --subsystem-match=drm', hook)
         # It queues the display ahead of the coldplug but never waits for it:

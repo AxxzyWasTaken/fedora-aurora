@@ -17,7 +17,11 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/fedora-aurora' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
+          'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -44,7 +48,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends rpm zstd >/dev/null
           python3 scripts/check-published-evr.py
   vendor-policy:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/fedora-aurora' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
+          'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
     strategy:
       matrix:
         release: ['44', '45']
@@ -79,7 +87,11 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" registry.fedoraproject.org/fedora:${{ matrix.release }} \
             bash /src/scripts/test-repository-closure
   repo-trust:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/fedora-aurora' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
+          'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
     strategy:
       matrix:
         release: ['44', '45']
@@ -92,7 +104,11 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" registry.fedoraproject.org/fedora:${{ matrix.release }} \
             bash /src/scripts/test-repo-trust /src/packages/aurora-repos
   fex-guest-default:
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/fedora-aurora' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
+          'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
     timeout-minutes: 30
     strategy:
       matrix:

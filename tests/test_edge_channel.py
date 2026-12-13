@@ -413,7 +413,7 @@ class EdgeBaseProvenanceTests(unittest.TestCase):
         self.repo = self.root / 'repo'
         self.repo.mkdir()
         self.git('init', '-q')
-        for name in fedoralib.SHARED:
+        for name in (*fedoralib.SHARED, '.github/ci/build-rpm-on-gcp.sh'):
             path = self.repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(f'shared:{name}\n')
@@ -940,6 +940,14 @@ class EdgeBaseProvenanceTests(unittest.TestCase):
                     f.proofs[:] = [unrelated]
                     with self.assertRaisesRegex(ValueError, 'lack verified'):
                         f.check()
+
+    def test_native_workflow_without_retired_helper(self):
+        (self.repo / '.github/ci/build-rpm-on-gcp.sh').unlink()
+        (self.repo / '.github/workflows/rpms.yml').write_bytes((ROOT / '.github/workflows/rpms.yml').read_bytes())
+        self.commit('native runner workflow')
+        current = self.git('rev-parse', 'HEAD')
+        self.assertTrue(base_verifier.git_shared_equal(self.repo, current, current))
+        self.assertFalse(base_verifier.git_shared_equal(self.repo, current, self.base_commit))
 
     def test_historical_hosted_shared_input_absence_is_narrow(self):
         path = self.repo / '.github/ci/build-rpm-on-gcp.sh'
