@@ -69,6 +69,21 @@ class FlatpakGlHelperTests(unittest.TestCase):
         path = self.state / 'installed'
         return path.read_text().split() if path.exists() else []
 
+    def test_loader_priority_and_admin_override(self):
+        self.package_repo('25.08')
+        self.deploy('25.08', 'asahi_icd.aarch64.json')
+        gl = '/usr/lib/aarch64-linux-gnu/GL'
+        self.assertEqual(self.run_helper('enable').returncode, 0)
+        lines = self.overrides.read_text().splitlines()
+        self.assertIn(f'LD_LIBRARY_PATH={gl}/aurora/lib/mesa:/app/lib', lines)
+        self.assertTrue(any(line.startswith(f'LIBGL_DRIVERS_PATH={gl}/aurora/lib/dri:{gl}/lib/dri')
+                            for line in lines))
+        self.overrides.write_text('[Environment]\nLD_LIBRARY_PATH=/custom\nLIBGL_DRIVERS_PATH=/custom/dri\n')
+        self.assertEqual(self.run_helper('enable').returncode, 0)
+        lines = self.overrides.read_text().splitlines()
+        for key, value in [('LD_LIBRARY_PATH', '/custom'), ('LIBGL_DRIVERS_PATH', '/custom/dri')]:
+            self.assertEqual([line for line in lines if line.startswith(key + '=')], [key + '=' + value])
+
     def test_enable_installs_every_packaged_branch(self):
         self.package_repo('25.08', '26.08')
         self.deploy('25.08', 'aurora_icd.aarch64.json')
@@ -124,7 +139,9 @@ class FlatpakGlHelperTests(unittest.TestCase):
         self.assertEqual(values['__EGL_VENDOR_LIBRARY_FILENAMES'].split(':'), [
             f'{gl.format(arch=arch)}/glvnd/egl_vendor.d/50_mesa.json'
             for arch in ('aarch64', 'x86_64')])
+        self.assertEqual(values['LD_LIBRARY_PATH'], gl.format(arch='aarch64') + '/aurora/lib/mesa:/app/lib')
         self.assertEqual(values['LIBGL_DRIVERS_PATH'].split(':'), [
+            gl.format(arch='aarch64') + '/aurora/lib/dri'] + [
             f'{gl.format(arch=arch)}/lib/dri' for arch in ('aarch64', 'x86_64')])
         result = self.run_helper('disable')
         self.assertEqual(result.returncode, 0, result.stderr)

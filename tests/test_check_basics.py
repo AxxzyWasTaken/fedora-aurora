@@ -637,9 +637,16 @@ class CheckBasicsTests(unittest.TestCase):
             link(ref / 'active', f'deploy{branch}')
         write(root / 'usr/lib/environment.d/60-aurora-flatpak-gl.conf',
               'FLATPAK_GL_DRIVERS=${FLATPAK_GL_DRIVERS:-aurora:default:host}\n')
-        write(root / 'var/lib/flatpak/overrides/global',
-              '[Environment]\nVK_DRIVER_FILES=/usr/lib/aarch64-linux-gnu/GL/vulkan/icd.d/' + icd + '_icd.aarch64.json\n')
+        self.write_gl_overrides(root, icd)
         return root
+
+    def write_gl_overrides(self, root, icd):
+        gl = '/usr/lib/aarch64-linux-gnu/GL'
+        write(root / 'var/lib/flatpak/overrides/global',
+              '[Environment]\n'
+              f'LD_LIBRARY_PATH={gl}/aurora/lib/mesa:/app/lib\n'
+              f'LIBGL_DRIVERS_PATH={gl}/aurora/lib/dri:{gl}/lib/dri\n'
+              f'VK_DRIVER_FILES={gl}/vulkan/icd.d/{icd}_icd.aarch64.json\n')
 
     def check_flatpak_gl(self, root):
         return self.check('--profile', 'kde', '--root', str(root), '--flatpak-gl')
@@ -649,11 +656,16 @@ class CheckBasicsTests(unittest.TestCase):
         root = self.flatpak_gl(self.desktop_root('kde'), icd='aurora')
         for icd in ('aurora', 'asahi'):
             with self.subTest(icd=icd):
-                write(root / 'var/lib/flatpak/overrides/global',
-                      f'[Environment]\nVK_DRIVER_FILES=/usr/lib/aarch64-linux-gnu/GL/vulkan/icd.d/{icd}_icd.aarch64.json\n')
+                self.write_gl_overrides(root, icd)
                 result = self.check_flatpak_gl(root)
                 self.assertEqual(result.returncode, 0, result.stdout)
                 self.assertIn('flatpak-gl: ok', result.stdout)
+
+    def test_flatpak_requires_mesa_before_bundled_libraries(self):
+        root = self.flatpak_gl(self.desktop_root('kde'))
+        path = root / 'var/lib/flatpak/overrides/global'
+        path.write_text(path.read_text().replace('LD_LIBRARY_PATH=', 'LD_LIBRARY_PATH=/app/lib:'))
+        self.assert_flatpak_gl_fails(root, 'bundled drivers')
 
     def test_flatpak_gl_is_only_required_when_asked(self):
         result = self.check('--profile', 'kde', '--root', str(self.desktop_root('kde')))

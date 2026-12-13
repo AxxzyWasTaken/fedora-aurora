@@ -4,7 +4,7 @@
 Name: mesa-aurora
 Epoch: 1
 Version: 27.0.0
-Release: 1%{?dist}.aurora
+Release: 2%{?dist}.aurora
 Summary: Aurora OpenGL, Vulkan and VA-API drivers for Apple Silicon and PCIe eGPUs
 License: MIT
 URL: https://github.com/aurora-silicon/mesa
@@ -252,6 +252,9 @@ strings "$vulkan_driver" | grep -F "Mesa " | grep -F "(git-$(echo %{commit} | cu
 %{_libdir}/libRusticlOpenCL.so
 
 %changelog
+* Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 1:27.0.0-2
+- Keep Mesa builds in sync with the Flatpak driver search path fix.
+
 * Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 1:27.0.0-1
 - Track Mesa a4a28276bee9 with device selection retained.
 

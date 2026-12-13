@@ -22,6 +22,11 @@ class PayloadValidationTests(unittest.TestCase):
         for name in ('libvulkan_asahi.so', 'libvulkan_lvp.so', 'libEGL_mesa.so.0',
                      'libGLX_mesa.so.0', 'libLLVM.so.22.1'):
             self.write('lib/' + name, elf + f' Mesa (git-{COMMIT[:10]}), Borealis'.encode())
+        (self.root / 'lib/mesa').mkdir()
+        for name in ('libgbm.so.1', 'libgallium-27.so'):
+            self.write('lib/' + name, elf)
+        for name in ('libEGL_mesa.so.0', 'libGLX_mesa.so.0', 'libgbm.so.1', 'libgallium-27.so'):
+            (self.root / 'lib/mesa' / name).symlink_to('../' + name)
         for name in ('aurora', 'asahi', 'zink', 'swrast'):
             self.write('lib/dri/' + name + '_dri.so', elf)
         for path, lib in (('vulkan/icd.d/asahi_icd.aarch64.json', 'libvulkan_asahi.so'),
@@ -34,6 +39,16 @@ class PayloadValidationTests(unittest.TestCase):
         path = self.root / path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(value.encode() if isinstance(value, str) else value)
+
+    def test_priority_cannot_override_unrelated_libraries(self):
+        (self.root / 'lib/mesa/libLLVM.so.22.1').symlink_to('../libLLVM.so.22.1')
+        with self.assertRaisesRegex(ValueError, 'priority'):
+            validator.validate_payload(self.root, COMMIT)
+
+    def test_missing_priority_link_rejects_stale_repository(self):
+        (self.root / 'lib/mesa/libGLX_mesa.so.0').unlink()
+        with self.assertRaisesRegex(ValueError, 'priority'):
+            validator.validate_payload(self.root, COMMIT)
 
     def test_complete_payload(self):
         validator.validate_payload(self.root, COMMIT)
@@ -125,17 +140,17 @@ class PayloadValidationTests(unittest.TestCase):
         repo.mkdir()
         self.addCleanup(shutil.rmtree, repo)
         b25 = repo / '25.08'
-        shutil.copytree(self.root, b25 / 'files')
+        shutil.copytree(self.root, b25 / 'files', symlinks=True)
         (b25 / 'metadata').write_text('[ExtensionOf]\npriority=10\n')
         (repo / 'aurora-mesa-commit.25.08').write_text(COMMIT)
         self.rename_to_aurora()
         b26 = repo / '26.08'
-        shutil.copytree(self.root, b26 / 'files')
+        shutil.copytree(self.root, b26 / 'files', symlinks=True)
         (b26 / 'metadata').write_text('[ExtensionOf]\npriority=10\n')
         (repo / 'aurora-mesa-commit.26.08').write_text(COMMIT)
         def fake_run(cmd, check=True):
             ref, tree = cmd[-2], Path(cmd[-1])
-            shutil.copytree(repo / ref.rsplit('/', 1)[1], tree)
+            shutil.copytree(repo / ref.rsplit('/', 1)[1], tree, symlinks=True)
         with patch.object(validator.subprocess, 'run', side_effect=fake_run):
             with self.assertRaisesRegex(ValueError, 'disagree on the Vulkan ICD name'):
                 validator.validate_repo(repo, COMMIT, ('25.08', '26.08'))
