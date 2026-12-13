@@ -272,14 +272,23 @@ esac
                     if state == 'dangling':
                         path.symlink_to('missing')
                     else:
-                        path.write_bytes(b'' if state == 'empty' else b'partial')
+                        contents = b'' if state == 'empty' else b'partial'
+                        path.write_bytes(contents)
                     before = path.lstat()
                     try:
                         self.assertEqual(self.run_repair(args=['--after-transaction'], returncode=1), [])
                         self.assertTrue(self.marker_left)
                         self.assertEqual(self.run_repair(), [])
                         self.assertTrue(self.marker_left)
-                        self.assertEqual(path.lstat(), before)
+                        # Probing a dangling symlink can update its access time.
+                        after = path.lstat()
+                        for field in ('st_dev', 'st_ino', 'st_mode', 'st_nlink', 'st_uid',
+                                      'st_gid', 'st_size', 'st_mtime_ns', 'st_ctime_ns'):
+                            self.assertEqual(getattr(after, field), getattr(before, field), field)
+                        if state == 'dangling':
+                            self.assertEqual(os.readlink(path), 'missing')
+                        else:
+                            self.assertEqual(path.read_bytes(), contents)
                     finally:
                         path.unlink(missing_ok=True)
                         self.log.unlink(missing_ok=True)
