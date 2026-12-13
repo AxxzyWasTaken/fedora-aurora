@@ -1,4 +1,4 @@
-%global commit 2e6edd1d00884c1d61fdbf39e60b9dd05fa974a1
+%global commit d9948a714b99c0cd9b134aa60edf763a6bf72982
 %global krel %{version}-%{release}.aarch64
 %global debug_package %{nil}
 # modules_install signs every module (CONFIG_MODULE_SIG_ALL) after
