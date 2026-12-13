@@ -1,26 +1,32 @@
 # Aurora Proton for ARM64
 
-`aurora-proton` ships the rebuilt native AArch64 Wine `ntdll.so` and the
+`aurora-proton` ships the rebuilt native AArch64 Wine `ntdll.so`, `winepulse.so` and the
 matching Aurora FEX Wine libraries (`libarm64ecfex.{dll,so}` and
 `libwow64fex.{dll,so}`) for GE-Proton11-9, built purely from the pinned
 `fex-emu` fork sources alongside the attributed LGPL SVE/SME signal-record
 guard, licences and a manifest of the pinned GE release. The internal Steam
 compatibility-tool name is `Aurora-Proton11-9`. RPM version 11.9 corresponds
 to upstream release 11-9; the installed revision includes the Fedora release
-(for example `Aurora-Proton11-9-3.fc44`).
+(for example `Aurora-Proton11-9-4.fc44`).
 
 `../../sources.json` pins the GE release archive, GE source, exact Wine commit,
 matching Wine-Staging snapshot, configure restoration patch, Vulkan XML inputs,
 pinned `llvm-mingw` cross-compiler and the FEX fork plus its ten submodules
 aligned to the host `fex-emu` pin. `build-ntdll.sh` reproduces GE's own Wine
-patch preparation before applying `wine-sve-guard.patch`. `build-fex-wine.sh`
+patch preparation before applying `wine-sve-guard.patch` and
+`wine-pulse-cap-8ch.patch`. `build-fex-wine.sh`
 builds the Unix FEX libraries with `MinSizeRel` (preserving GE's `GLIBCXX`
-floor) and both ARM64EC/WOW64 PE DLLs from source. The build checks `ntdll.so`
+floor) and both ARM64EC/WOW64 PE DLLs from source. The build checks `ntdll.so`, `winepulse.so`
 and all four FEX Wine libraries against GE's originals (PE export names and
 ordinals, PE import resolution against GE provider DLLs, Unix GLOBAL exports,
 NEEDED libraries, symbol version requirements and original RPATH/RUNPATH).
 The `e813ca57` configure restoration is vendored here: GitHub's
 `/commit/<sha>.patch` output is not byte-stable.
+
+For endpoints wider than eight channels, WinePulse offers games the largest
+complete standard speaker layout up to 7.1. This prevents the distorted audio
+seen in Buck Up and Drive! on 7.1.4 devices. The host keeps its original
+channel map. The patch leaves stereo, 5.1 and 7.1 endpoints unchanged.
 
 ## First use
 
@@ -31,7 +37,7 @@ release page (about 620 MiB, cached under
 `${XDG_CACHE_HOME:-$HOME/.cache}/aurora-proton`), checks its size and SHA256
 while it streams, extracts it with tar's `data` filter into a private staging
 directory, verifies every packaged replacement digest against `manifest.json`,
-replaces `ntdll.so`, `libarm64ecfex.{dll,so}`, `libwow64fex.{dll,so}` and the
+replaces `ntdll.so`, `winepulse.so`, `libarm64ecfex.{dll,so}`, `libwow64fex.{dll,so}` and the
 compatibility-tool name, and atomically publishes a writable tool under
 `${XDG_DATA_HOME:-$HOME/.local/share}/aurora-proton/<package-revision>`
 (about 2 GiB). Progress appears on stderr and, with a display, as a desktop

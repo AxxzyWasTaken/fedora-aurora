@@ -1,4 +1,4 @@
-# Only the rebuilt native ntdll and matching Aurora FEX Wine libraries are
+# Only the rebuilt native Wine modules and matching Aurora FEX Wine libraries are
 # packaged. GE-Proton11-9's binary release archive (ABI reference) and the
 # upstream llvm-mingw cross-compiler archive are build-only NoSource inputs
 # and are neither installed nor put in the source package.
@@ -14,9 +14,9 @@
 %global proton_dir %{_datadir}/aurora-proton/%{revision}
 Name: aurora-proton
 Version: 11.9
-Release: 3%{?dist}
-Summary: Native ARM64 Proton ntdll and FEX Wine pair with verified first-launch GE preparation
-# Shipped: Wine's ntdll.so and the SVE guard (LGPL-2.1-or-later), Aurora FEX
+Release: 4%{?dist}
+Summary: Native ARM64 Proton Wine modules and FEX Wine pair with verified first-launch GE preparation
+# Shipped: Wine's ntdll.so, winepulse.so and patches (LGPL-2.1-or-later), Aurora FEX
 # Wine DLLs and Unix libraries (MIT/Apache-2.0/BSL-1.0/BSD-3-Clause/GPL-2.0-only),
 # prepare-proton.py, write-manifest.py and the packaging (MIT).
 License: LGPL-2.1-or-later AND MIT AND Apache-2.0 AND BSL-1.0 AND BSD-3-Clause AND GPL-2.0-only
@@ -49,18 +49,21 @@ Source108: unordered_dense-3234af2c03549bc85656bfd3a86993bf1cd8aef1.tar.gz
 Source109: fmt-c07e2aa4b130b4fd359a1c6455a5201b17af01fa.tar.gz
 Source110: xxHash-e626a72bc2321cd320e953a0ccf1584cad60f363.tar.gz
 Patch0: wine-sve-guard.patch
+Patch1: wine-pulse-cap-8ch.patch
 ExclusiveArch: aarch64
 # verify-proton.py proves the packaged libraries need nothing beyond GE's originals.
 AutoReqProv: no
 BuildRequires: gcc gcc-c++ make clang lld llvm autoconf bison flex perl python3
 BuildRequires: cmake ninja-build xz
+BuildRequires: pulseaudio-libs-devel systemd-devel alsa-lib-devel
 BuildRequires: pkgconf-pkg-config patchelf util-linux patch gawk tar gzip binutils
 Requires: bash coreutils python3 glibc ca-certificates
 Recommends: libnotify
 
 %description
 Aurora's rebuilt native AArch64 Wine ntdll (handling SME-only SVE signal
-records) and matching Aurora FEX Wine libraries (libarm64ecfex.{dll,so} and
+records), WinePulse (standard layouts up to 7.1) and matching Aurora FEX
+Wine libraries (libarm64ecfex.{dll,so} and
 libwow64fex.{dll,so}) built purely from the pinned FEX fork sources aligned
 with the host fex-emu package. Every replacement is verified against GE's
 original exports, imports, runtime libraries and symbol version floor.
@@ -96,8 +99,9 @@ tar -xzf %{SOURCE110} -C aurora-fex-src/External/xxhash --strip-components=1
 tar -xJf %{SOURCE12} -C aurora-llvm-mingw --strip-components=1
 
 %build
-bash %{SOURCE7} "$PWD/aurora-wine-build" %{SOURCE1} %{SOURCE2} %{SOURCE3} %{SOURCE4} %{SOURCE5} %{SOURCE6} %{PATCH0}
+bash %{SOURCE7} "$PWD/aurora-wine-build" %{SOURCE1} %{SOURCE2} %{SOURCE3} %{SOURCE4} %{SOURCE5} %{SOURCE6} %{PATCH0} %{PATCH1}
 python3 %{SOURCE8} files/lib/wine/aarch64-unix/ntdll.so aurora-wine-build/ge/wine/build/dlls/ntdll/ntdll.so
+python3 %{SOURCE8} files/lib/wine/aarch64-unix/winepulse.so aurora-wine-build/ge/wine/build/dlls/winepulse.drv/winepulse.so
 
 bash %{SOURCE13} "$PWD/aurora-fex-wine-build" "$PWD/aurora-fex-src" "%{fex_commit}" "$PWD/aurora-llvm-mingw"
 PATH="$PWD/aurora-llvm-mingw/bin:$PATH" python3 %{SOURCE8} --fex-wine \
@@ -106,6 +110,7 @@ PATH="$PWD/aurora-llvm-mingw/bin:$PATH" python3 %{SOURCE8} --fex-wine \
 %install
 install -dm755 %{buildroot}%{proton_dir} %{buildroot}%{proton_dir}/fex/aarch64-unix %{buildroot}%{proton_dir}/fex/aarch64-windows
 install -m755 aurora-wine-build/ge/wine/build/dlls/ntdll/ntdll.so %{buildroot}%{proton_dir}/ntdll.so
+install -m755 aurora-wine-build/ge/wine/build/dlls/winepulse.drv/winepulse.so %{buildroot}%{proton_dir}/winepulse.so
 install -m755 aurora-fex-wine-build/install/usr/lib/wine/aarch64-unix/libarm64ecfex.so %{buildroot}%{proton_dir}/fex/aarch64-unix/libarm64ecfex.so
 install -m755 aurora-fex-wine-build/install/usr/lib/wine/aarch64-unix/libwow64fex.so %{buildroot}%{proton_dir}/fex/aarch64-unix/libwow64fex.so
 install -m755 aurora-fex-wine-build/install/usr/lib/wine/aarch64-windows/libarm64ecfex.dll %{buildroot}%{proton_dir}/fex/aarch64-windows/libarm64ecfex.dll
@@ -129,9 +134,11 @@ install -Dm644 aurora-wine-build/ge/wine/COPYING.LIB %{buildroot}%{_licensedir}/
 install -Dm644 aurora-fex-src/LICENSE %{buildroot}%{_licensedir}/%{name}/FEX-LICENSE
 install -Dm644 %{SOURCE10} %{buildroot}%{_docdir}/%{name}/README.md
 install -Dm644 %{PATCH0} %{buildroot}%{_docdir}/%{name}/wine-sve-guard.patch
+install -Dm644 %{PATCH1} %{buildroot}%{_docdir}/%{name}/wine-pulse-cap-8ch.patch
 
 %check
 python3 %{SOURCE8} files/lib/wine/aarch64-unix/ntdll.so %{buildroot}%{proton_dir}/ntdll.so
+python3 %{SOURCE8} files/lib/wine/aarch64-unix/winepulse.so %{buildroot}%{proton_dir}/winepulse.so
 PATH="$PWD/aurora-llvm-mingw/bin:$PATH" python3 %{SOURCE8} --fex-wine \
   files/lib/wine %{buildroot}%{proton_dir}/fex
 test -x proton
@@ -142,6 +149,9 @@ test -x proton
 %{_docdir}/%{name}/
 
 %changelog
+* Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 11.9-4
+- Use standard WinePulse layouts up to 7.1 on wider endpoints.
+
 * Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 11.9-3
 - Build and package the matching Aurora FEX Wine pair (libarm64ecfex.{dll,so}
   and libwow64fex.{dll,so}) from the pinned host fex-emu sources with full
