@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 71%{?dist}
+Release: 72%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -81,6 +81,9 @@ Source153: aurora-gnome-topbar-enable
 Source154: aurora-gnome-topbar-enable.service
 Source155: 60-aurora-topbar-gdm.dconf
 Source156: 60-aurora-topbar-gdm.locks
+Source157: aurora-gdm-monitors-sync
+Source158: 60-aurora-gdm-monitors-sync-gdm.conf
+Source159: 60-aurora-gdm-monitors-sync-user.conf
 
 %description
 Aurora Apple Silicon hardware stack.
@@ -285,6 +288,9 @@ mkdir -p %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants
 ln -s ../aurora-gnome-topbar-enable.service %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service
 install -Dm644 %{SOURCE155} %{buildroot}%{_sysconfdir}/dconf/db/gdm.d/60-aurora-topbar
 install -Dm644 %{SOURCE156} %{buildroot}%{_sysconfdir}/dconf/db/gdm.d/locks/60-aurora-topbar
+install -Dm755 %{SOURCE157} %{buildroot}%{_libexecdir}/aurora-gdm-monitors-sync
+install -Dm644 %{SOURCE158} %{buildroot}%{_unitdir}/gdm.service.d/60-aurora-gdm-monitors-sync.conf
+install -Dm644 %{SOURCE159} %{buildroot}%{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 install -Dm644 %{SOURCE127} %{buildroot}%{_unitdir}/aurora-power-defaults.service
 # Wanted by sysinit.target itself: a preset would not reach Macs that
 # already have aurora-platform-core. ConditionFirmware skips machines that
@@ -453,8 +459,18 @@ fi
 %dir %{_sysconfdir}/dconf/db/gdm.d/locks
 %{_sysconfdir}/dconf/db/gdm.d/60-aurora-topbar
 %{_sysconfdir}/dconf/db/gdm.d/locks/60-aurora-topbar
+%{_libexecdir}/aurora-gdm-monitors-sync
+%dir %{_unitdir}/gdm.service.d
+%{_unitdir}/gdm.service.d/60-aurora-gdm-monitors-sync.conf
+%{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 
 %changelog
+* Mon Dec 14 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-72
+- aurora-gnome-topbar: sync user ~/.config/monitors.xml to the GDM greeter
+  via aurora-gdm-monitors-sync (gdm.service and user@.service systemd drop-ins)
+  so user display scaling and monitor layout choices carry over to the login
+  screen.
+
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-71
 - aurora-gnome-topbar: add a one-shot per-user systemd unit
   (aurora-gnome-topbar-enable.service) before org.gnome.Shell@user.service
