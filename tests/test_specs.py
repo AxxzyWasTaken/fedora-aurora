@@ -1087,6 +1087,7 @@ class SpecTests(unittest.TestCase):
         self.assertNotRegex(kernel, r'(?m)^(Requires|Recommends):.*\b(speakersafetyd|speakerguardd|speakerguardd-v2|aurora-speaker-upgrade)\b')
         self.assertIn('Requires: aurora-audio >= 4.1-12', kernel)
         self.assertIn('Requires: (aurora-platform-core >= 44-23 if aurora-platform-core)', kernel)
+        self.assertIn('Requires: update-m1n1 >= 20261107-6\n', kernel)
         images = (ROOT / 'images/configure.py').read_text()
         self.assertNotRegex(images, r'"(speakersafetyd[^"]*|speakerguardd)"')
         self.assertIn('"speakerguardd-v2"', images)
