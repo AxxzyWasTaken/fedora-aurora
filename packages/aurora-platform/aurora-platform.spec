@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 69%{?dist}
+Release: 70%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -426,6 +426,9 @@ fi
 %{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml
 
 %changelog
+* Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 44-70
+- Match SoC-prefixed DCP/display-subsystem modaliases and coldplug SPMI/USB4 display chains in early-kms
+
 * Sat Dec 12 2026 Cameron VanNatta <33290963+Noremacam@users.noreply.github.com> - 44-69
 - aurora-gnome-topbar: enable aurora-topbar@aurorasilicon.org in gdm and
   unlock-dialog session modes and decouple top-bar height sizing from

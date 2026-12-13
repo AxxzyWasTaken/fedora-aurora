@@ -90,7 +90,8 @@ class ProResV4l2Tests(unittest.TestCase):
             files = fedoralib.recipe_files(ROOT, 'gstreamer1-plugins-good', fedora)
             spec = files['gstreamer1-plugins-good.spec'].read_text()
             with self.subTest(fedora=fedora):
-                self.assertRegex(spec, r'(?m)^Release:\s+1%\{\?dist\}\.aurora4$')
+                expected_release = r'2%\{\?dist\}\.aurora2' if fedora >= 45 else r'1%\{\?dist\}\.aurora4'
+                self.assertRegex(spec, rf'(?m)^Release:\s+{expected_release}$')
                 self.assertRegex(spec, r'(?m)^Patch900:\s+0001-v4l2-add-ProRes-decoder-and-encoder\.patch$')
                 self.assertRegex(spec, r'(?m)^Patch901:\s+0002-v4l2videodec-switch-to-a-supported-capture-format-be\.patch$')
                 self.assertRegex(spec, r'(?m)^Patch902:\s+0003-v4l2videoenc-offset-DTS-and-set-min-pts-when-B-frames\.patch$')
