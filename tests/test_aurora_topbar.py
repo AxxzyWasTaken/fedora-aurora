@@ -1,8 +1,10 @@
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
@@ -22,6 +24,8 @@ class AuroraTopBarTests(unittest.TestCase):
             'aurora-topbar-prefs.js',
             '60_aurora-topbar.gschema.override',
             'org.gnome.shell.extensions.aurora-topbar.gschema.xml',
+            'aurora-gnome-topbar-enable',
+            'aurora-gnome-topbar-enable.service',
         ):
             self.assertTrue((PKG / name).is_file(), f'missing {name}')
             self.assertRegex(spec, rf'(?m)^Source\d+: {re.escape(name)}$')
@@ -39,6 +43,9 @@ class AuroraTopBarTests(unittest.TestCase):
             '%{_datadir}/gnome-shell/extensions/aurora-topbar@aurorasilicon.org/prefs.js',
             '%{_datadir}/glib-2.0/schemas/60_aurora-topbar.gschema.override',
             '%{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml',
+            '%{_libexecdir}/aurora-gnome-topbar-enable',
+            '%{_userunitdir}/aurora-gnome-topbar-enable.service',
+            '%{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service',
         ):
             self.assertIn(path + '\n', files_block)
 
@@ -196,6 +203,72 @@ assert.equal(computePanelHeight(NaN, 32), null);
             test_file.write_text(script)
             res = subprocess.run([node, str(test_file)], capture_output=True, text=True)
             self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_existing_user_enable_helper(self):
+        helper = PKG / 'aurora-gnome-topbar-enable'
+        self.assertTrue(helper.is_file())
+        unit = (PKG / 'aurora-gnome-topbar-enable.service').read_text()
+        self.assertIn('Before=org.gnome.Shell@wayland.service', unit)
+        self.assertIn('ConditionPathExists=!%h/.config/aurora-topbar-enabled', unit)
+
+        def run_case(enabled_init: str, disabled_init: str, pre_stamp: bool = False):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp)
+                cfg = tmp_path / 'config'
+                bin_dir = tmp_path / 'bin'
+                state = tmp_path / 'state.json'
+                bin_dir.mkdir()
+                state.write_text(json.dumps({
+                    'enabled-extensions': enabled_init,
+                    'disabled-extensions': disabled_init,
+                    'sets': [],
+                }))
+                fake_gs = bin_dir / 'gsettings'
+                fake_gs.write_text(
+                    '#!/usr/bin/python3\n'
+                    'import json, os, sys\n'
+                    'p = os.environ["FAKE_GS_STATE"]\n'
+                    'd = json.load(open(p))\n'
+                    'if sys.argv[1] == "get":\n'
+                    '    print(d[sys.argv[3]])\n'
+                    'elif sys.argv[1] == "set":\n'
+                    '    d[sys.argv[3]] = sys.argv[4]\n'
+                    '    d["sets"].append([sys.argv[3], sys.argv[4]])\n'
+                    '    json.dump(d, open(p, "w"))\n'
+                )
+                fake_gs.chmod(0o755)
+                if pre_stamp:
+                    cfg.mkdir(parents=True)
+                    (cfg / 'aurora-topbar-enabled').write_text('1\n')
+                env = {
+                    **os.environ,
+                    'PATH': f'{bin_dir}:{os.environ.get("PATH", "")}',
+                    'XDG_CONFIG_HOME': str(cfg),
+                    'FAKE_GS_STATE': str(state),
+                }
+                res = subprocess.run([sys.executable, str(helper)], env=env, capture_output=True, text=True)
+                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+                return json.loads(state.read_text()), (cfg / 'aurora-topbar-enabled').exists()
+
+        # 1. Existing user with @as [] -> enables extension & writes stamp
+        st, stamped = run_case('@as []', '@as []')
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [['enabled-extensions', "['aurora-topbar@aurorasilicon.org']"]])
+
+        # 2. Existing user with another extension -> preserves it & appends
+        st, stamped = run_case("['other@example.com']", '@as []')
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [['enabled-extensions', "['other@example.com', 'aurora-topbar@aurorasilicon.org']"]])
+
+        # 3. User explicitly disabled it -> respects opt-out & writes stamp
+        st, stamped = run_case('@as []', "['aurora-topbar@aurorasilicon.org']")
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [])
+
+        # 4. Stamp already exists (user disabled later) -> no-op
+        st, stamped = run_case('@as []', '@as []', pre_stamp=True)
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [])
 
 
 if __name__ == '__main__':

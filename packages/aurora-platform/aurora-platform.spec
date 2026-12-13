@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 70%{?dist}
+Release: 71%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -77,6 +77,8 @@ Source149: aurora-topbar-metadata.json
 Source150: 60_aurora-topbar.gschema.override
 Source151: aurora-topbar-prefs.js
 Source152: org.gnome.shell.extensions.aurora-topbar.gschema.xml
+Source153: aurora-gnome-topbar-enable
+Source154: aurora-gnome-topbar-enable.service
 
 %description
 Aurora Apple Silicon hardware stack.
@@ -208,6 +210,7 @@ System and user configuration can override the default.
 Summary: Split GNOME top bar around Apple silicon display cutouts
 License: GPL-2.0-or-later
 Requires: gnome-shell >= 50
+Requires: glib2 python3
 
 %description -n aurora-gnome-topbar
 GNOME Shell extension (aurora-topbar@aurorasilicon.org) that splits the
@@ -274,6 +277,10 @@ install -Dm644 %{SOURCE149} %{buildroot}%{_datadir}/gnome-shell/extensions/auror
 install -Dm644 %{SOURCE151} %{buildroot}%{_datadir}/gnome-shell/extensions/aurora-topbar@aurorasilicon.org/prefs.js
 install -Dm644 %{SOURCE150} %{buildroot}%{_datadir}/glib-2.0/schemas/60_aurora-topbar.gschema.override
 install -Dm644 %{SOURCE152} %{buildroot}%{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml
+install -Dm755 %{SOURCE153} %{buildroot}%{_libexecdir}/aurora-gnome-topbar-enable
+install -Dm644 %{SOURCE154} %{buildroot}%{_userunitdir}/aurora-gnome-topbar-enable.service
+mkdir -p %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants
+ln -s ../aurora-gnome-topbar-enable.service %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service
 install -Dm644 %{SOURCE127} %{buildroot}%{_unitdir}/aurora-power-defaults.service
 # Wanted by sysinit.target itself: a preset would not reach Macs that
 # already have aurora-platform-core. ConditionFirmware skips machines that
@@ -424,8 +431,18 @@ fi
 %{_datadir}/gnome-shell/extensions/aurora-topbar@aurorasilicon.org/prefs.js
 %{_datadir}/glib-2.0/schemas/60_aurora-topbar.gschema.override
 %{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml
+%{_libexecdir}/aurora-gnome-topbar-enable
+%{_userunitdir}/aurora-gnome-topbar-enable.service
+%dir %{_userunitdir}/graphical-session-pre.target.wants
+%{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service
 
 %changelog
+* Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-71
+- aurora-gnome-topbar: add a one-shot per-user systemd unit
+  (aurora-gnome-topbar-enable.service) before org.gnome.Shell@wayland.service
+  so existing user accounts with an explicit enabled-extensions dconf key
+  (such as @as [] saved before installation) enable aurora-topbar once while
+  respecting disabled-extensions and subsequent user toggles.
 * Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 44-70
 - Match SoC-prefixed DCP/display-subsystem modaliases and coldplug SPMI/USB4 display chains in early-kms
 
