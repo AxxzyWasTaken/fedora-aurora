@@ -35,7 +35,11 @@
 
 Name:           gstreamer1-plugins-good
 Version:        1.28.9
+%if 0%{?fedora} >= 45
+Release:        2%{?dist}.aurora1
+%else
 Release:        1%{?dist}.aurora3
+%endif
 Summary:        GStreamer plugins with good code and licensing
 
 License:        CC0-1.0 AND GPL-2.0-only AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND xlock AND MIT AND BSD-3-Clause AND CC-BY-3.0 
@@ -192,7 +196,11 @@ BuildRequires: pkgconfig(Qt6Qml)
 BuildRequires: pkgconfig(Qt6Quick)
 BuildRequires: pkgconfig(Qt6WaylandClient)
 BuildRequires: pkgconfig(Qt6Linguist)
+%if 0%{?fedora} >= 45
+BuildRequires: qt6-qtbase-private-devel >= 6.12
+%else
 BuildRequires: qt6-qtbase-private-devel
+%endif
 BuildRequires: qt6-linguist
 
 Supplements: (gstreamer1-plugins-good and qt6-qtdeclarative)
@@ -386,6 +394,9 @@ find $RPM_BUILD_ROOT -name '*.la' -exec rm -fv {} ';'
 
 
 %changelog
+* Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 1.28.9-2.aurora1
+- Rebuild for the Qt 6.12 private ABI on Fedora 45 (#774)
+
 * Mon Dec 07 2026 DjDeveloperr <hey@djdev.me> - 1.28.9-1.aurora3
 - v4l2videodec: register V4L2 JPEG decoders at GST_RANK_SECONDARY so decodebin
   falls back to jpegdec for progressive, 4:1:1, and 2x2/1x2 4:2:2 JPEGs (#651)
