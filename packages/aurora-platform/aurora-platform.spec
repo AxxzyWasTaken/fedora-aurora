@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 72%{?dist}
+Release: 73%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -465,6 +465,12 @@ fi
 %{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 
 %changelog
+* Mon Dec 14 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-73
+- aurora-gnome-topbar: dynamically read /sys/class/drm/cardN-eDP-M/capture_indicator
+  and listen for DRM uevents to reserve space around the active kernel capture
+  privacy indicator (dot/outline/bar) without polling, falling back cleanly when
+  the attribute is absent.
+
 * Mon Dec 14 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-72
 - aurora-gnome-topbar: sync user ~/.config/monitors.xml to the GDM greeter
   via aurora-gdm-monitors-sync (gdm.service and user@.service systemd drop-ins)
