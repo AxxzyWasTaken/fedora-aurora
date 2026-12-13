@@ -19,7 +19,7 @@
 # runtimes (or consumes AURORA_FLATPAK_GL_REPO_TAR). Never publish settings alone.
 %{!?commit:%global commit a4a28276bee9be8ddcc8641e11a5c2d94090a121}
 %{!?host_version:%global host_version 27.0.0}
-%{!?host_release:%global host_release 1%{?dist}.aurora}
+%{!?host_release:%global host_release 2%{?dist}.aurora}
 %global shortcommit %{sub %{commit} 1 12}
 %global debug_package %{nil}
 %global __requires_exclude_from ^%{_datadir}/aurora-flatpak-gl/
@@ -34,10 +34,12 @@ Source0: aurora-flatpak-gl
 Source1: 60-aurora-flatpak-gl.conf
 Source2: aurora-flatpak-gl.sh
 Source3: validate-repo.py
+Source4: user-gl.py
+Source5: aurora-flatpak-gl-user.service
 Source10: aurora-flatpak-gl-repo-%{shortcommit}.tar
 ExclusiveArch: aarch64
 BuildRequires: python3 ostree
-Requires: flatpak
+Requires: flatpak python3
 
 %description
 Installs org.freedesktop.Platform.GL.aurora, Aurora's Mesa built for the
@@ -52,6 +54,12 @@ keep using GL.default.
 
 %install
 install -Dm755 %{SOURCE0} %{buildroot}%{_libexecdir}/aurora-flatpak-gl/aurora-flatpak-gl
+install -Dm644 %{SOURCE4} %{buildroot}%{_libexecdir}/aurora-flatpak-gl/user-gl.py
+units=%{buildroot}%{_prefix}/lib/systemd/user
+install -Dm644 %{SOURCE5} "$units/aurora-flatpak-gl-user.service"
+sed -i 's|/usr/lib/aurora-flatpak-gl/|%{_libexecdir}/aurora-flatpak-gl/|' "$units/aurora-flatpak-gl-user.service"
+install -d "$units/default.target.wants"
+ln -s ../aurora-flatpak-gl-user.service "$units/default.target.wants/"
 install -Dm644 %{SOURCE1} %{buildroot}%{_prefix}/lib/environment.d/60-aurora-flatpak-gl.conf
 install -Dm644 %{SOURCE2} %{buildroot}%{_sysconfdir}/profile.d/aurora-flatpak-gl.sh
 install -d %{buildroot}%{_datadir}/aurora-flatpak-gl
@@ -73,17 +81,30 @@ fi
 
 %preun
 # A failing %%preun would block the erase; the helper reports what it left.
-if [ $1 -eq 0 ]; then
+if [ "$1" -eq 0 ]; then
+    # Run ExecStop before unlinking the unit. Fedora's user manager reload
+    # would otherwise lose the logout hook. Leave user enablement alone.
+    for uid in $(systemctl list-units --state=active --plain --no-legend --no-pager 'user@*.service' 2>/dev/null |
+                 sed -nE 's/^user@([0-9]+)\.service[[:space:]].*/\1/p'); do
+        userdbctl user --disposition=regular "$uid" >/dev/null 2>&1 || continue
+        SYSTEMD_BUS_TIMEOUT=15s systemctl --user -M "$uid@" --no-ask-password \
+            stop aurora-flatpak-gl-user.service >/dev/null 2>&1 || :
+    done
     %{_libexecdir}/aurora-flatpak-gl/aurora-flatpak-gl disable >/dev/null || :
 fi
 
 %files
+%{_prefix}/lib/systemd/user/aurora-flatpak-gl-user.service
+%{_prefix}/lib/systemd/user/default.target.wants/aurora-flatpak-gl-user.service
 %{_libexecdir}/aurora-flatpak-gl/
 %{_prefix}/lib/environment.d/60-aurora-flatpak-gl.conf
 %config(noreplace) %{_sysconfdir}/profile.d/aurora-flatpak-gl.sh
 %{_datadir}/aurora-flatpak-gl/
 
 %changelog
+* Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-2
+- Keep Mesa builds in sync with the Flatpak driver search path fix.
+
 * Sun Dec 13 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-1
 - Track Mesa a4a28276bee9 with device selection retained.
 
