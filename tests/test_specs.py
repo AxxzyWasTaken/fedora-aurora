@@ -654,6 +654,15 @@ class SpecTests(unittest.TestCase):
         self.assertIn('%global commit ' + pin['commit'], spec)
         self.assertIn('Source0: https://codeload.github.com/aurora-silicon/libva-v4l2_request/', spec)
         self.assertNotIn('codeload.github.com/omacom/', spec)
+    def test_avd_vaapi_driver_enables_gstreamer_va_plugin(self):
+        pkg = ROOT / 'packages/libva-v4l2-request-avd'
+        spec = (pkg / 'libva-v4l2-request-avd.spec').read_text()
+        conf = (pkg / '60-aurora-vaapi.conf').read_text()
+        prof = (pkg / 'aurora-vaapi.sh').read_text()
+        self.assertIn('GST_VA_ALL_DRIVERS=${GST_VA_ALL_DRIVERS:-1}', conf)
+        self.assertIn('export GST_VA_ALL_DRIVERS=1', prof)
+        self.assertIn('%{_prefix}/lib/environment.d/60-aurora-vaapi.conf', spec)
+        self.assertIn('%config(noreplace) %{_sysconfdir}/profile.d/aurora-vaapi.sh', spec)
     def test_flatpak_gl_moves_in_lockstep_with_the_host_mesa(self):
         def fields(name):
             text = (ROOT / 'packages' / name / (name + '.spec')).read_text()

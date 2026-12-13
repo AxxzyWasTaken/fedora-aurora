@@ -1,11 +1,13 @@
 %global commit 961df5dfeb9ebd7756106eb42edd12ebd584a5a2
 Name: libva-v4l2-request-avd
 Version: 1.3.r11
-Release: 5%{?dist}.aurora
+Release: 6%{?dist}.aurora
 Summary: VA-API driver for the AVD V4L2 Request decoder and AVE V4L2 M2M encoder
 License: GPL-3.0-or-later
 URL: https://github.com/aurora-silicon/libva-v4l2_request
 Source0: https://codeload.github.com/aurora-silicon/libva-v4l2_request/tar.gz/%{commit}#/%{name}-%{commit}.tar.gz
+Source1: 60-aurora-vaapi.conf
+Source2: aurora-vaapi.sh
 ExclusiveArch: aarch64
 BuildRequires: gcc meson ninja-build pkgconf-pkg-config python3 libtsan
 BuildRequires: kernel-headers >= 6.5
@@ -21,9 +23,10 @@ Conflicts: libva-v4l2-request
 VA-API decode and encode driver for stateless V4L2 Request API decoders (AVD)
 and stateful V4L2 M2M encoders (AVE), pinned to the AVD fixes branch of
 Aurora's fork, aurora-silicon/libva-v4l2_request. The package installs the
-explicit v4l2_request driver and an automatic render-node alias; it does not
-install firmware, browser preferences, environment overrides, or sandbox
-exceptions.
+explicit v4l2_request driver, an automatic render-node alias, and
+GST_VA_ALL_DRIVERS=1 environment drop-ins so GStreamer's gst-plugin-va
+accepts non-Intel/AMD/NVIDIA VA-API drivers; it does not install firmware,
+browser preferences, LIBVA_DRIVER_NAME overrides, or sandbox exceptions.
 
 %prep
 %autosetup -n libva-v4l2_request-%{commit} -p1
@@ -44,6 +47,8 @@ ln -s v4l2_request_drv_video.so \
 # Aurora kernels name the AGX render node driver "aurora".
 ln -s v4l2_request_drv_video.so \
   %{buildroot}%{_libdir}/dri/aurora_drv_video.so
+install -Dm644 %{SOURCE1} %{buildroot}%{_prefix}/lib/environment.d/60-aurora-vaapi.conf
+install -Dm644 %{SOURCE2} %{buildroot}%{_sysconfdir}/profile.d/aurora-vaapi.sh
 
 %files
 %license COPYING
@@ -51,8 +56,13 @@ ln -s v4l2_request_drv_video.so \
 %{_libdir}/dri/v4l2_request_drv_video.so
 %{_libdir}/dri/asahi_drv_video.so
 %{_libdir}/dri/aurora_drv_video.so
+%{_prefix}/lib/environment.d/60-aurora-vaapi.conf
+%config(noreplace) %{_sysconfdir}/profile.d/aurora-vaapi.sh
 
 %changelog
+* Sun Dec 13 2026 AxxzyWasTaken <axxzytte@gmail.com> - 1.3.r11-6
+- Ship GST_VA_ALL_DRIVERS=1 environment.d and profile.d drop-ins so GStreamer's
+  gst-plugin-va accepts the v4l2_request VA-API driver out of the box.
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 1.3.r11-5
 - Refresh libva-v4l2-request-avd pin to aurora-silicon/libva-v4l2_request 961df5dfeb.
 
