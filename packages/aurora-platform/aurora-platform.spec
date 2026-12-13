@@ -319,7 +319,18 @@ fi
 # aurora-silicon/linux#5960). Safe no-op on M1-M3 via FTR_LOWER_SAFE.
 # Preserve explicit SME opt-ins (id_aa64pfr1.sme=2 or id-aa64pfr1.sme=2).
 if [ -r /etc/kernel/cmdline ] && command -v grubby >/dev/null 2>&1 &&
-    ! grep -qsE '(^|[[:space:]"])(arm64\.nosme([[:space:]"]|$)|id[_-]aa64pfr1\.sme=)' /etc/kernel/cmdline /etc/default/grub; then
+    ! {
+      cat /etc/kernel/cmdline 2>/dev/null
+      printf '\n'
+      if [ -r /etc/default/grub ]; then
+        (
+          GRUB_CMDLINE_LINUX=
+          GRUB_CMDLINE_LINUX_DEFAULT=
+          . /etc/default/grub >/dev/null 2>&1
+          printf '%s\n%s\n' "$GRUB_CMDLINE_LINUX" "$GRUB_CMDLINE_LINUX_DEFAULT"
+        ) 2>/dev/null
+      fi
+    } | tr '[:space:]' '\n' | grep -qE '^(arm64\.nosme$|id[_-]aa64pfr1\.sme=)'; then
   grubby --update-kernel=ALL --args=arm64.nosme || :
 fi
 

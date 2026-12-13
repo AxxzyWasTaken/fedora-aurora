@@ -1998,12 +1998,20 @@ class SpecTests(unittest.TestCase):
 
             cases = [
                 ('root=UUID=r ro quiet\n', '', True),
+                ('root=UUID=r ro quiet\n', None, True),
                 ('root=UUID=r ro quiet arm64.nosme\n', '', False),
                 ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX="arm64.nosme"\n', False),
+                ('quiet', 'GRUB_CMDLINE_LINUX="arm64.nosme"\n', False),
                 ('root=UUID=r ro quiet id_aa64pfr1.sme=2\n', '', False),
                 ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX="id_aa64pfr1.sme=2"\n', False),
                 ('root=UUID=r ro quiet id-aa64pfr1.sme=2\n', '', False),
                 ('root=UUID=r ro quiet\n', 'GRUB_CMDLINE_LINUX_DEFAULT="id-aa64pfr1.sme=2"\n', False),
+                ('quiet\n', "GRUB_CMDLINE_LINUX='id_aa64pfr1.sme=2 quiet'\n", False),
+                ('quiet\n', "GRUB_CMDLINE_LINUX_DEFAULT='id-aa64pfr1.sme=2'\n", False),
+                ('quiet\n', '# GRUB_CMDLINE_LINUX="id_aa64pfr1.sme=2"\nGRUB_CMDLINE_LINUX="quiet"\n', True),
+                ('quiet\n', '# arm64.nosme example\nGRUB_CMDLINE_LINUX="quiet"\n', True),
+                ('quiet\n', 'GRUB_CMDLINE_LINUX="quiet" # id_aa64pfr1.sme=2\n', True),
+                ('quiet\n', 'GRUB_CMDLINE_LINUX="arm64.nosmefoo"\n', True),
             ]
             for i, (cmdline_txt, grub_txt, expect_call) in enumerate(cases):
                 with self.subTest(case=i, cmdline=cmdline_txt, grub=grub_txt):
@@ -2011,7 +2019,8 @@ class SpecTests(unittest.TestCase):
                     cmdline_f = t / f'cmdline-{i}'
                     grub_f = t / f'grub-{i}'
                     cmdline_f.write_text(cmdline_txt)
-                    grub_f.write_text(grub_txt)
+                    if grub_txt is not None:
+                        grub_f.write_text(grub_txt)
                     script = (snippet.replace('/etc/kernel/cmdline', str(cmdline_f))
                                      .replace('/etc/default/grub', str(grub_f)))
                     r = subprocess.run(['sh', '-c', script], env=env, capture_output=True, text=True, check=True)
