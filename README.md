@@ -17,6 +17,14 @@ The platform includes `avd-fw` from Aurora's firmware fork and `upower` from Aur
 
 `aurora-flatpak-gl` gives Flatpak apps the same Mesa as the rest of the system. Flatpak apps load OpenGL and Vulkan from the runtime's GL extension, so without it they run Flathub's `GL.default`. `build-extension.sh` in the package directory builds `org.freedesktop.Platform.GL.aurora` for a runtime branch from the `mesa-aurora` commit into a local OSTree repository. The RPM always carries that repository, installs the extension into the system installation and sets `FLATPAK_GL_DRIVERS=aurora:default:host`. `scripts/build-rpm aurora-flatpak-gl` builds both supported branches, or accepts a prepared archive through `AURORA_FLATPAK_GL_REPO_TAR`. The build needs flatpak-builder, both Freedesktop SDKs and an unprivileged user with bubblewrap sandbox support; CI supplies that environment. The extension has a higher priority than `GL.default` and ships the same file names, so its Asahi ICD, EGL vendor file and DRI drivers replace Flathub's in the merged GL directories. The sandbox searches the extension’s Mesa-only directory before `/app/lib` for EGL, GLX, GBM and Gallium. It keeps the app’s unrelated libraries and existing administrator overrides. Runtime branches without a `GL.aurora` build keep `GL.default`. The recipe follows the `mesa-aurora` commit, Version and Release like `mesa-aurora-fex-guest`. Both the export and RPM build validate the committed libraries, architecture, loader JSONs and embedded Mesa identity for each supported branch. A settings-only or partial repository cannot produce a successful RPM. Removing the package removes the extension, the remote and its override keys.
 
+Flatpak ignores system overrides for user-installed apps. At login,
+`aurora-flatpak-gl-user.service` copies the four graphics defaults into
+the user's global Flatpak overrides. These apply to both install scopes.
+Explicit user settings and unsets take precedence. The service removes
+only unchanged values it added when the user manager stops. After an
+upgrade, start a fresh login session and restart apps. To opt out of the
+user defaults, run `systemctl --user mask --now aurora-flatpak-gl-user.service`.
+
 ## Updates and distribution
 
 [Fedora 45 testing](docs/fedora45-testing.md) describes the release-specific build and publication path. `aurora-repos` selects `44/testing/aarch64` or `45/testing/aarch64` through `$releasever`; stable remains Fedora 44 only. [Upgrading from Fedora 44 to 45](docs/upgrade-fedora45.md) covers `dnf system-upgrade` for installed systems.

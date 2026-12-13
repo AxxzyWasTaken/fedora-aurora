@@ -34,10 +34,12 @@ Source0: aurora-flatpak-gl
 Source1: 60-aurora-flatpak-gl.conf
 Source2: aurora-flatpak-gl.sh
 Source3: validate-repo.py
+Source4: user-gl.py
+Source5: aurora-flatpak-gl-user.service
 Source10: aurora-flatpak-gl-repo-%{shortcommit}.tar
 ExclusiveArch: aarch64
 BuildRequires: python3 ostree
-Requires: flatpak
+Requires: flatpak python3
 
 %description
 Installs org.freedesktop.Platform.GL.aurora, Aurora's Mesa built for the
@@ -52,6 +54,12 @@ keep using GL.default.
 
 %install
 install -Dm755 %{SOURCE0} %{buildroot}%{_libexecdir}/aurora-flatpak-gl/aurora-flatpak-gl
+install -Dm644 %{SOURCE4} %{buildroot}%{_libexecdir}/aurora-flatpak-gl/user-gl.py
+units=%{buildroot}%{_prefix}/lib/systemd/user
+install -Dm644 %{SOURCE5} "$units/aurora-flatpak-gl-user.service"
+sed -i 's|/usr/lib/aurora-flatpak-gl/|%{_libexecdir}/aurora-flatpak-gl/|' "$units/aurora-flatpak-gl-user.service"
+install -d "$units/default.target.wants"
+ln -s ../aurora-flatpak-gl-user.service "$units/default.target.wants/"
 install -Dm644 %{SOURCE1} %{buildroot}%{_prefix}/lib/environment.d/60-aurora-flatpak-gl.conf
 install -Dm644 %{SOURCE2} %{buildroot}%{_sysconfdir}/profile.d/aurora-flatpak-gl.sh
 install -d %{buildroot}%{_datadir}/aurora-flatpak-gl
@@ -78,6 +86,8 @@ if [ $1 -eq 0 ]; then
 fi
 
 %files
+%{_prefix}/lib/systemd/user/aurora-flatpak-gl-user.service
+%{_prefix}/lib/systemd/user/default.target.wants/aurora-flatpak-gl-user.service
 %{_libexecdir}/aurora-flatpak-gl/
 %{_prefix}/lib/environment.d/60-aurora-flatpak-gl.conf
 %config(noreplace) %{_sysconfdir}/profile.d/aurora-flatpak-gl.sh
