@@ -58,6 +58,9 @@ BuildRequires: cmake ninja-build xz
 BuildRequires: pulseaudio-libs-devel systemd-devel alsa-lib-devel
 BuildRequires: pkgconf-pkg-config patchelf util-linux patch gawk tar gzip binutils
 Requires: bash coreutils python3 glibc ca-certificates
+# WinePulse uses host libraries even when it matches GE's ABI. With
+# AutoReqProv disabled, minimal installations cannot infer these dependencies.
+Requires: pulseaudio-libs%{?_isa} alsa-lib%{?_isa} systemd-libs%{?_isa}
 Recommends: libnotify
 
 %description

@@ -484,6 +484,12 @@ class ProtonPreparation(unittest.TestCase):
 
 
 class ProtonSources(unittest.TestCase):
+    def test_winepulse_runtime_libraries_are_required_on_minimal_installs(self):
+        spec = (ROOT / 'packages/aurora-proton/aurora-proton.spec').read_text()
+        requires = set(' '.join(re.findall(r'(?m)^Requires: (.+)$', spec)).split())
+        for package in ('pulseaudio-libs', 'alsa-lib', 'systemd-libs'):
+            self.assertIn(package + '%{?_isa}', requires)
+
     def test_spec_sources_match_the_pins_and_ge_binary_is_nosource(self):
         pins = json.loads((ROOT / 'sources.json').read_text())
         pin = pins['aurora-proton']
