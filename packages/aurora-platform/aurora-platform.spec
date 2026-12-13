@@ -79,6 +79,8 @@ Source151: aurora-topbar-prefs.js
 Source152: org.gnome.shell.extensions.aurora-topbar.gschema.xml
 Source153: aurora-gnome-topbar-enable
 Source154: aurora-gnome-topbar-enable.service
+Source155: 60-aurora-topbar-gdm.dconf
+Source156: 60-aurora-topbar-gdm.locks
 
 %description
 Aurora Apple Silicon hardware stack.
@@ -281,6 +283,8 @@ install -Dm755 %{SOURCE153} %{buildroot}%{_libexecdir}/aurora-gnome-topbar-enabl
 install -Dm644 %{SOURCE154} %{buildroot}%{_userunitdir}/aurora-gnome-topbar-enable.service
 mkdir -p %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants
 ln -s ../aurora-gnome-topbar-enable.service %{buildroot}%{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service
+install -Dm644 %{SOURCE155} %{buildroot}%{_sysconfdir}/dconf/db/gdm.d/60-aurora-topbar
+install -Dm644 %{SOURCE156} %{buildroot}%{_sysconfdir}/dconf/db/gdm.d/locks/60-aurora-topbar
 install -Dm644 %{SOURCE127} %{buildroot}%{_unitdir}/aurora-power-defaults.service
 # Wanted by sysinit.target itself: a preset would not reach Macs that
 # already have aurora-platform-core. ConditionFirmware skips machines that
@@ -360,6 +364,16 @@ fi
 %posttrans selinux
 %selinux_relabel_post -s %{selinuxtype}
 
+%post -n aurora-gnome-topbar
+if [ -x %{_bindir}/dconf ]; then
+  %{_bindir}/dconf update >/dev/null 2>&1 || :
+fi
+
+%postun -n aurora-gnome-topbar
+if [ -x %{_bindir}/dconf ]; then
+  %{_bindir}/dconf update >/dev/null 2>&1 || :
+fi
+
 %files
 %{_docdir}/aurora-platform/
 
@@ -435,14 +449,26 @@ fi
 %{_userunitdir}/aurora-gnome-topbar-enable.service
 %dir %{_userunitdir}/graphical-session-pre.target.wants
 %{_userunitdir}/graphical-session-pre.target.wants/aurora-gnome-topbar-enable.service
+%dir %{_sysconfdir}/dconf/db/gdm.d
+%dir %{_sysconfdir}/dconf/db/gdm.d/locks
+%{_sysconfdir}/dconf/db/gdm.d/60-aurora-topbar
+%{_sysconfdir}/dconf/db/gdm.d/locks/60-aurora-topbar
 
 %changelog
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-71
 - aurora-gnome-topbar: add a one-shot per-user systemd unit
-  (aurora-gnome-topbar-enable.service) before org.gnome.Shell@wayland.service
-  so existing user accounts with an explicit enabled-extensions dconf key
-  (such as @as [] saved before installation) enable aurora-topbar once while
-  respecting disabled-extensions and subsequent user toggles.
+  (aurora-gnome-topbar-enable.service) before org.gnome.Shell@user.service
+  and org.gnome.Shell@gdm.service so existing user accounts with an explicit
+  enabled-extensions dconf key (such as @as [] saved before installation)
+  enable aurora-topbar once while respecting disabled-extensions and
+  subsequent user toggles.
+- aurora-gnome-topbar: ship a locked GDM dconf database entry
+  (/etc/dconf/db/gdm.d/60-aurora-topbar and locks/60-aurora-topbar, compiled
+  with dconf update) setting disable-user-extensions=false and
+  enabled-extensions=['aurora-topbar@aurorasilicon.org'] for the GDM login
+  screen so greeter sessions split the clock around display cutouts even if a
+  prior shell failure wrote disable-user-extensions=true to GDM's user dconf
+  store (leaving regular user sessions unlocked).
 * Sat Dec 12 2026 DjDeveloperr <hey@djdev.me> - 44-70
 - Match SoC-prefixed DCP/display-subsystem modaliases and coldplug SPMI/USB4 display chains in early-kms
 

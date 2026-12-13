@@ -208,8 +208,25 @@ assert.equal(computePanelHeight(NaN, 32), null);
         helper = PKG / 'aurora-gnome-topbar-enable'
         self.assertTrue(helper.is_file())
         unit = (PKG / 'aurora-gnome-topbar-enable.service').read_text()
-        self.assertIn('Before=org.gnome.Shell@wayland.service', unit)
-        self.assertIn('ConditionPathExists=!%h/.config/aurora-topbar-enabled', unit)
+        self.assertIn('org.gnome.Shell@user.service', unit)
+        self.assertIn('org.gnome.Shell@gdm.service', unit)
+        self.assertIn('ConditionPathExists=!%E/aurora-topbar-enabled', unit)
+
+        gdm_dconf = (PKG / '60-aurora-topbar-gdm.dconf').read_text()
+        self.assertIn('[org/gnome/shell]', gdm_dconf)
+        self.assertIn('disable-user-extensions=false', gdm_dconf)
+        self.assertIn("enabled-extensions=['aurora-topbar@aurorasilicon.org']", gdm_dconf)
+
+        gdm_locks = (PKG / '60-aurora-topbar-gdm.locks').read_text()
+        self.assertIn('/org/gnome/shell/disable-user-extensions', gdm_locks)
+        self.assertIn('/org/gnome/shell/enabled-extensions', gdm_locks)
+
+        spec = (PKG / 'aurora-platform.spec').read_text()
+        self.assertIn('/dconf/db/gdm.d/60-aurora-topbar', spec)
+        self.assertIn('/dconf/db/gdm.d/locks/60-aurora-topbar', spec)
+        self.assertIn('%post -n aurora-gnome-topbar', spec)
+        self.assertIn('%postun -n aurora-gnome-topbar', spec)
+        self.assertIn('dconf update', spec)
 
         def run_case(enabled_init: str, disabled_init: str, pre_stamp: bool = False):
             with tempfile.TemporaryDirectory() as tmp:
