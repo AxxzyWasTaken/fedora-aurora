@@ -43,7 +43,10 @@ Requires: coreutils kmod dracut grubby
 # A kernel-only upgrade must also restore the legacy speaker graphs.
 Requires: aurora-audio >= 4.1-12
 Requires: (aurora-platform-core >= 44-23 if aurora-platform-core)
-Requires: update-m1n1 >= 20261107
+# 20261107-6 counts a kernel without a dtb-abi marker as generation 1. An older
+# update-m1n1 refuses it, and kernel-install then stops before this kernel's
+# initramfs and boot entry (#319).
+Requires: update-m1n1 >= 20261107-6
 # sep-key interfaces 3 and 4 (linux#1506, #1544): aurora-fido before 0.2.0-2
 # speaks only 1 and 2 and crash-loops against this kernel.
 Conflicts: aurora-fido < 0.2.0-2
@@ -206,8 +209,16 @@ fi
 %{_docdir}/aurora-userpages/
 
 %changelog
+* Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 7.3.0-61
+- Track aurora-silicon/linux main at acc5677327eb (#6020 T6041 nub_spmi3/nub_spmi4,
+  #6005, #5983 THP, #6014, #6018, #6008, #6017, #5991, #6022).
+
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 7.3.0-60
-- Track aurora-silicon/linux main at c0f8ec5986f4 (#6005, #5983, #6014, #6018).
+- kernel-aurora-core requires update-m1n1 >= 20261107-6 (satisfied by
+  update-aura, which provides update-m1n1 = 20261124-19 and later). An
+  older update-m1n1 counts a kernel without a dtb-abi marker as DT ABI
+  generation 0 and refuses this kernel's trees, stopping kernel-install
+  before the initramfs and boot entry (#319, #320).
 
 * Sat Dec 12 2026 Aurora Silicon <hey@djdev.me> - 7.3.0-59
 - Track aurora-silicon/linux main at 2e6edd1.
