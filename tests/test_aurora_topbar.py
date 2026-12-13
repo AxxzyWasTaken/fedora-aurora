@@ -96,10 +96,12 @@ import assert from 'node:assert/strict';
 import {{
     KERNEL_PRIVACY_MARGIN_PX,
     SHELL_PRIVACY_MARGIN_LOGICAL,
+    computeIndicatorKeepout,
     computePanelHeight,
     computeSplitLayout,
     deriveNotchBandCutout,
     isValidCutout,
+    parseCaptureIndicator,
     parseCutoutGeometry,
     parseDtCutout,
     projectCutout,
@@ -197,6 +199,58 @@ assert.equal(computePanelHeight(48, 52), null);
 assert.equal(computePanelHeight(48.0000000001, 32), 48);
 assert.equal(computePanelHeight(0, 32), null);
 assert.equal(computePanelHeight(NaN, 32), null);
+
+// Dynamic kernel capture_indicator parsing & keepout across all 3 panel classes:
+assert.equal(parseCaptureIndicator('off 0 0 0 0 none\\n'), null);
+assert.equal(parseCaptureIndicator('camera 0 0 0 0 dot'), null);
+assert.equal(parseCaptureIndicator('bogus 1 2 3 4 dot'), null);
+const neoDot = parseCaptureIndicator('camera 1198 26 12 12 dot\\n');
+assert.deepEqual(neoDot, {{state: 'camera', x: 1198, y: 26, width: 12, height: 12, style: 'dot'}});
+const neoBar = parseCaptureIndicator('both 1044 0 320 3 bar');
+assert.equal(neoBar.style, 'bar');
+
+// Basic panel (no cutout): off & top-edge bar keep clock centred; dot opens a gap
+assert.equal(computeIndicatorKeepout(null, null, {{scale: 0.5, panelWidth: 1204}}), null);
+assert.equal(computeIndicatorKeepout(null, neoBar, {{scale: 0.5, panelWidth: 1204}}), null);
+const neoKeep = computeIndicatorKeepout(null, neoDot, {{scale: 0.5, panelWidth: 1204}});
+assert.ok(neoKeep);
+assert.equal(neoKeep.left, 599);
+assert.equal(neoKeep.right, 605);
+const neoLayout = computeSplitLayout({{
+    panelWidth: 1204, cutoutLeft: neoKeep.left, cutoutRight: neoKeep.right,
+    actorGap: neoKeep.actorGap, leftGap: neoKeep.leftGap, rightGap: neoKeep.rightGap,
+    dateWidth: 50, timeWidth: 50,
+}});
+// Visible date right edge stays left of dot (599), visible time left edge stays right of dot (605)
+assert.ok(neoLayout.originX + neoLayout.dateBox.x2 - 3 < 599);
+assert.ok(neoLayout.originX + neoLayout.timeBox.x1 + 3 > 605);
+
+// PROLED pill + dot 8 pt right of pill: right side shifts past dot so time never overlaps dot
+const pillProj = projectCutout(pill, 1512, 993, 0);
+const pillDot = parseCaptureIndicator('camera 1587 42 12 12 dot');
+const pillKeep = computeIndicatorKeepout(pillProj, pillDot, {{scale: 0.5, panelWidth: 1512}});
+assert.ok(pillKeep.right > pillProj.right);
+const pillDotLayout = computeSplitLayout({{
+    panelWidth: 1512, cutoutLeft: pillKeep.left, cutoutRight: pillKeep.right,
+    actorGap: pillKeep.actorGap, leftGap: pillKeep.leftGap, rightGap: pillKeep.rightGap,
+    dateWidth: 58, timeWidth: 84,
+}});
+// Dot logical right edge is (1587 + 12) * 0.5 = 799.5; visible time left edge must clear it
+assert.ok(pillDotLayout.originX + pillDotLayout.timeBox.x1 + 3 > 799.5);
+// Left side stays anchored to the pill
+assert.ok(pillDotLayout.originX + pillDotLayout.dateBox.x2 - 3 < pillProj.left);
+
+// Notch + dot 8 pt right of notch: right side shifts past dot
+const notchCutout = parseCutoutGeometry('2880 1864 1286 0 308 55 0 17 64');
+const notchProj = projectCutout(notchCutout, 1440, 932, 0);
+const notchDot = parseCaptureIndicator('mic 1610 26 12 12 dot');
+const notchKeep = computeIndicatorKeepout(notchProj, notchDot, {{scale: 0.5, panelWidth: 1440}});
+const notchDotLayout = computeSplitLayout({{
+    panelWidth: 1440, cutoutLeft: notchKeep.left, cutoutRight: notchKeep.right,
+    actorGap: notchKeep.actorGap, leftGap: notchKeep.leftGap, rightGap: notchKeep.rightGap,
+    dateWidth: 58, timeWidth: 84,
+}});
+assert.ok(notchDotLayout.originX + notchDotLayout.timeBox.x1 + 3 > (1610 + 12) * 0.5);
 """
         with tempfile.TemporaryDirectory() as tmp:
             test_file = Path(tmp) / 'run.mjs'
