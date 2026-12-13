@@ -38,6 +38,7 @@ class ProtonPreparation(unittest.TestCase):
                                       ('LICENSE', b'GE license text\n', 0o644),
                                       ('LICENSE.OFL', b'OFL license text\n', 0o644),
                                       ('files/lib/wine/aarch64-unix/ntdll.so', b'original fixture', 0o644),
+                                      ('files/lib/wine/aarch64-unix/winepulse.so', b'original pulse', 0o644),
                                       ('files/lib/wine/aarch64-unix/libarm64ecfex.so', b'orig ec unix', 0o644),
                                       ('files/lib/wine/aarch64-unix/libwow64fex.so', b'orig wow unix', 0o644),
                                       ('files/lib/wine/aarch64-windows/libarm64ecfex.dll', b'orig ec dll', 0o644),
@@ -59,7 +60,7 @@ class ProtonPreparation(unittest.TestCase):
         self.env.pop('STEAM_EXTRA_COMPAT_TOOLS_PATHS', None)
         self.env.pop('AURORA_STEAM_PROTON', None)
 
-    def revision(self, name, with_fex=True):
+    def revision(self, name, with_fex=True, with_pulse=True):
         path = self.packaged / name
         path.mkdir()
         shutil.copyfile(ROOT / 'packages/aurora-proton/prepare-proton.py', path / 'prepare-proton.py')
@@ -83,6 +84,10 @@ class ProtonPreparation(unittest.TestCase):
             for target_rel, (src_rel, content) in fex_files.items():
                 (path / src_rel).write_bytes(content)
                 replacements[target_rel] = {'source': src_rel, 'sha256': bootstrap.digest(path / src_rel)}
+            if with_pulse:
+                (path / 'winepulse.so').write_bytes(b'patched pulse')
+                replacements['files/lib/wine/aarch64-unix/winepulse.so'] = {
+                    'source': 'winepulse.so', 'sha256': bootstrap.digest(path / 'winepulse.so')}
             manifest['replacements'] = replacements
         (path / 'manifest.json').write_text(json.dumps(manifest))
         return path
@@ -117,6 +122,25 @@ class ProtonPreparation(unittest.TestCase):
         self.assertEqual((target / 'LICENSE').read_bytes(), b'GE license text\n')
         self.assertEqual((target / 'LICENSE.OFL').read_bytes(), b'OFL license text\n')
         self.assertEqual((target / 'compatibilitytool.vdf').read_text(), 'Aurora-Proton11-9')
+
+    def test_pulse_upgrade_keeps_the_fex_pairs_and_previous_revision(self):
+        previous = self.revision('Aurora-Proton11-9-3.fc44', with_pulse=False)
+        current = self.revision('Aurora-Proton11-9-4.fc44')
+        old, new = [bootstrap.prepare(source, self.home / 'data', self.home / 'cache', self.archive)
+                    for source in (previous, current)]
+        wine = Path('files/lib/wine')
+        self.assertEqual((old / wine / 'aarch64-unix/winepulse.so').read_bytes(), b'original pulse')
+        self.assertEqual((new / wine / 'aarch64-unix/winepulse.so').read_bytes(), b'patched pulse')
+        for name in ('libarm64ecfex', 'libwow64fex'):
+            for rel in (f'aarch64-unix/{name}.so', f'aarch64-windows/{name}.dll'):
+                self.assertEqual((new / wine / rel).read_bytes(), (current / 'fex' / rel).read_bytes())
+
+    def test_tampered_packaged_winepulse_is_rejected_before_extraction(self):
+        (self.source / 'winepulse.so').write_bytes(b'tampered')
+        with mock.patch.object(bootstrap, 'extract') as extract:
+            with self.assertRaisesRegex(ValueError, 'winepulse.so'):
+                bootstrap.prepare(self.source, self.home / 'data', self.home / 'cache', self.archive)
+            extract.assert_not_called()
 
     def test_tampered_packaged_fex_dll_is_rejected_before_extraction(self):
         (self.source / 'fex/aarch64-windows/libarm64ecfex.dll').write_bytes(b'tampered dll')
@@ -460,6 +484,12 @@ class ProtonPreparation(unittest.TestCase):
 
 
 class ProtonSources(unittest.TestCase):
+    def test_winepulse_runtime_libraries_are_required_on_minimal_installs(self):
+        spec = (ROOT / 'packages/aurora-proton/aurora-proton.spec').read_text()
+        requires = set(' '.join(re.findall(r'(?m)^Requires: (.+)$', spec)).split())
+        for package in ('pulseaudio-libs', 'alsa-lib', 'systemd-libs'):
+            self.assertIn(package + '%{?_isa}', requires)
+
     def test_spec_sources_match_the_pins_and_ge_binary_is_nosource(self):
         pins = json.loads((ROOT / 'sources.json').read_text())
         pin = pins['aurora-proton']

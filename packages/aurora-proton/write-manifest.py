@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Record the pinned GE archive and packaged ntdll + FEX Wine libraries for prepare-proton.py."""
+"""Record the pinned GE archive and packaged native Wine and FEX Wine libraries for prepare-proton.py."""
 import hashlib
 import json
 from pathlib import Path
@@ -19,6 +19,10 @@ def digest(path):
 
 ntdll_sha = digest(destination / 'ntdll.so')
 replacements = {
+    'files/lib/wine/aarch64-unix/winepulse.so': {
+        'source': 'winepulse.so',
+        'sha256': digest(destination / 'winepulse.so'),
+    },
     'files/lib/wine/aarch64-unix/ntdll.so': {'source': 'ntdll.so', 'sha256': ntdll_sha},
     'files/lib/wine/aarch64-unix/libarm64ecfex.so': {
         'source': 'fex/aarch64-unix/libarm64ecfex.so',
@@ -65,6 +69,7 @@ inputs = [
     'e813ca5771658b00875924ab88d525322e50d39f.patch',
     'vk.xml',
     'video.xml',
+    'wine-pulse-cap-8ch.patch',
     llvm_mingw_archive,
     f'fex-emu-{fex_commit}.tar.gz',
     *fex_submodules,

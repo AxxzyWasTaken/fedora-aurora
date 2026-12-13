@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check replacement ntdll and FEX Wine library ABIs and retain GE runtime paths."""
+"""Check replacement native Wine and FEX Wine library ABIs and retain GE runtime paths."""
 import argparse
 import os
 from pathlib import Path
