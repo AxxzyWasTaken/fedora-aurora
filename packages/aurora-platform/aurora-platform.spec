@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 68%{?dist}
+Release: 69%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -214,9 +214,10 @@ GNOME Shell extension (aurora-topbar@aurorasilicon.org) that splits the
 top-bar date and time around the display notch or camera cutout using the
 panel's real aperture geometry, keeping both sides clear of the capture
 privacy indicator, and optionally sizes the top bar to enclose the cutout
-band for the active resolution and display scale. On notchless displays,
-cropped (notch-hidden) mode, or external primary monitors it leaves GNOME's
-centred clock and top-bar height unchanged.
+band for the active resolution and display scale across user sessions, the
+GDM login screen, and the lock screen. On notchless displays, cropped
+(notch-hidden) mode, or external primary monitors it leaves GNOME's centred
+clock and top-bar height unchanged.
 
 %prep
 %setup -q -c -T
@@ -425,6 +426,13 @@ fi
 %{_datadir}/glib-2.0/schemas/org.gnome.shell.extensions.aurora-topbar.gschema.xml
 
 %changelog
+* Sat Dec 12 2026 Cameron VanNatta <33290963+Noremacam@users.noreply.github.com> - 44-69
+- aurora-gnome-topbar: enable aurora-topbar@aurorasilicon.org in gdm and
+  unlock-dialog session modes and decouple top-bar height sizing from
+  centered dateMenu visibility so the GDM login screen splits the clock and
+  sizes the top bar around the display cutout, and the lock screen keeps the
+  cutout panel height.
+
 * Sat Dec 12 2026 Cameron VanNatta <33290963+Noremacam@users.noreply.github.com> - 44-68
 - aurora-gnome-topbar: size GNOME's top bar to the projected display cutout
   band (accounting for display resolution and scaling) when taller than the
