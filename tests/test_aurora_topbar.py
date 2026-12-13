@@ -228,7 +228,8 @@ assert.equal(computePanelHeight(NaN, 32), null);
         self.assertIn('%postun -n aurora-gnome-topbar', spec)
         self.assertIn('dconf update', spec)
 
-        def run_case(enabled_init: str, disabled_init: str, pre_stamp: bool = False):
+        def run_case(enabled_init: str, disabled_init: str, pre_stamp: bool = False,
+                     disable_user_ext: str = 'false'):
             with tempfile.TemporaryDirectory() as tmp:
                 tmp_path = Path(tmp)
                 cfg = tmp_path / 'config'
@@ -238,6 +239,7 @@ assert.equal(computePanelHeight(NaN, 32), null);
                 state.write_text(json.dumps({
                     'enabled-extensions': enabled_init,
                     'disabled-extensions': disabled_init,
+                    'disable-user-extensions': disable_user_ext,
                     'sets': [],
                 }))
                 fake_gs = bin_dir / 'gsettings'
@@ -283,7 +285,21 @@ assert.equal(computePanelHeight(NaN, 32), null);
         self.assertEqual(st['sets'], [])
 
         # 4. Stamp already exists (user disabled later) -> no-op
-        st, stamped = run_case('@as []', '@as []', pre_stamp=True)
+        st, stamped = run_case('@as []', '@as []', pre_stamp=True, disable_user_ext='true')
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [])
+
+        # 5. Upgraded user with disable-user-extensions=true (from prior shell
+        # crash) and no opt-out -> clears disable-user-extensions once + enables
+        st, stamped = run_case('@as []', '@as []', disable_user_ext='true')
+        self.assertTrue(stamped)
+        self.assertEqual(st['sets'], [
+            ['disable-user-extensions', 'false'],
+            ['enabled-extensions', "['aurora-topbar@aurorasilicon.org']"],
+        ])
+
+        # 6. User explicitly opted out while disable-user-extensions=true -> leaves both alone
+        st, stamped = run_case('@as []', "['aurora-topbar@aurorasilicon.org']", disable_user_ext='true')
         self.assertTrue(stamped)
         self.assertEqual(st['sets'], [])
 
