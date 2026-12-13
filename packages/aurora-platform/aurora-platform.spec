@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 73%{?dist}
+Release: 74%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -465,6 +465,13 @@ fi
 %{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 
 %changelog
+* Mon Dec 14 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-74
+- aurora-gnome-topbar: tighten dot-to-pill clearance and split-button horizontal
+  padding (6 px) so a live kernel capture dot sits centred in its slot with ~1
+  dot-width of breathing space before the clock text and zero hover overlap.
+- aurora-gnome-topbar: add gsettings key layout ('split' default, 'right' legacy
+  clock beside system icons) with a selector in extension preferences.
+
 * Mon Dec 14 2026 Ryan Murray <ryan@aurorasilicon.org> - 44-73
 - aurora-gnome-topbar: dynamically read /sys/class/drm/cardN-eDP-M/capture_indicator
   and listen for DRM uevents to reserve space around the active kernel capture
