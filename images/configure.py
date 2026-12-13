@@ -69,7 +69,19 @@ PACKAGES = {
         "gamemode", "aurora-gamemode",
     ]),
 }
-INSTALLED = {name for _, names in PACKAGES.values() for name in names}
+# Profile-specific desktop packages added to a single upstream desktop profile.
+PROFILE_PACKAGES = {
+    "components/desktop-environments.xml": [
+        ("GNOME-Desktop", [
+            # GNOME Extensions app so users can manage installed extensions out of the box.
+            "gnome-extensions-app",
+        ]),
+    ],
+}
+INSTALLED = (
+    {name for _, names in PACKAGES.values() for name in names}
+    | {name for groups in PROFILE_PACKAGES.values() for _, names in groups for name in names}
+)
 # The Fedora hardware-support collection includes the stock firmware bundle.
 # The installer provisions firmware for the target Mac separately.
 STOCK_FIRMWARE = [
@@ -247,13 +259,20 @@ def prepare(source, destination, profile, repository_url, key, fingerprint, lock
         component = "components/desktop-environments.xml"
         desktop_profile, desktop_packages = packages_by_component[component]
         packages_by_component[component] = (desktop_profile, [*desktop_packages, "aurora-mpv-defaults"])
-    for (name, (selected_profile, packages)), tag in [
-            *((item, "package") for item in packages_by_component.items()),
-            *((item, "ignore") for item in EXCLUDED.items())]:
+    additions = [
+        *((name, selected_profile, packages, "package", False)
+          for name, (selected_profile, packages) in packages_by_component.items()),
+        *((name, selected_profile, packages, "package", True)
+          for name, groups in PROFILE_PACKAGES.items()
+          for selected_profile, packages in groups),
+        *((name, selected_profile, packages, "ignore", True)
+          for name, (selected_profile, packages) in EXCLUDED.items()),
+    ]
+    for name, selected_profile, packages, tag, verify_profile in additions:
         path = destination / name
         tree = ET.parse(path)
-        if tag == "ignore" and not any(node.get("name") == selected_profile
-                                       for node in tree.iter("profile")):
+        if verify_profile and not any(node.get("name") == selected_profile
+                                      for node in tree.iter("profile")):
             raise ValueError(f"upstream {selected_profile} profile changed; review the integration")
         group = ET.SubElement(tree.getroot(), "packages", {
             "type": "image", "profiles": selected_profile,
@@ -333,6 +352,10 @@ fi
 if [[ -f /usr/lib/systemd/system/gdm.service &&
       ! -f /usr/share/gnome-session/sessions/gnome-initial-setup.session ]]; then
     echo 'GNOME images must create the owner with GNOME Initial Setup' >&2
+    exit 1
+fi
+if [[ -f /usr/lib/systemd/system/gdm.service ]] && ! rpm -q gnome-extensions-app >/dev/null; then
+    echo 'GNOME images must ship gnome-extensions-app' >&2
     exit 1
 fi
 if [[ -f /usr/lib/systemd/system/plymouth-quit.service &&
@@ -422,7 +445,10 @@ exit 0
                    "root_label": "AURORA_ROOT",
                    "root_subvolume": "root", "home_subvolume": "home",
                    "boot_manager": "grub2", "initramfs": "dracut"},
-        "packages": {name: packages for name, (_, packages) in packages_by_component.items()},
+        "packages": {
+            name: [*packages, *(pkg for _, extra in PROFILE_PACKAGES.get(name, []) for pkg in extra)]
+            for name, (_, packages) in packages_by_component.items()
+        },
         "excluded_packages": {name: packages for name, (_, packages) in EXCLUDED.items()},
         "build_command": ["kiwi-ng", "--target-arch=aarch64", "--type=oem", f"--profile={PROFILES[profile]}",
                           "system", "build", "--description", str(destination.resolve()),
