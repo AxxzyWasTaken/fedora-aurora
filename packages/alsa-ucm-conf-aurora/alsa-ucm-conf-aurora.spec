@@ -1,4 +1,4 @@
-%global commit aae9ee77ad7100cca7470c89f35f26c4a46eb206
+%global commit 8a44b54f2c10495f3b123d741dfc54e75dfd950f
 Name: alsa-ucm-conf-aurora
 Version: 10
 Release: 14%{?dist}

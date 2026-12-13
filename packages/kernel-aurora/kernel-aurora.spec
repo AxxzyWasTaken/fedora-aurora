@@ -1,4 +1,4 @@
-%global commit c0f8ec5986f436015a534084ea4defcfa41c0494
+%global commit acc5677327eb01f2ae9c0411d46c4ce13666cfa3
 %global krel %{version}-%{release}.aarch64
 %global debug_package %{nil}
 # modules_install signs every module (CONFIG_MODULE_SIG_ALL) after
@@ -14,7 +14,7 @@
 %global ctxr_execmem 1
 Name: kernel-aurora
 Version: 7.3.0
-Release: 60%{?dist}.aurora
+Release: 61%{?dist}.aurora
 Summary: Aurora kernel for Apple Silicon Macs
 License: GPL-2.0-only
 URL: https://github.com/aurora-silicon/linux
