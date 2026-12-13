@@ -100,8 +100,9 @@ jobs:
   rpm:
     needs: plan
     if: needs.plan.outputs.builds != '[]'
-    # Keep the privileged sandbox, toolchain exceptions and paired producer
-    # on GitHub. The remaining packages share the native container steps.
+    # Keep the privileged sandbox, toolchain exceptions and GStreamer group
+    # (a row with a producer) on GitHub. The remaining packages share the
+    # native container steps.
     runs-on: >-
       ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/fedora-aurora' &&
           !matrix.producer &&
@@ -162,6 +163,7 @@ jobs:
       - name: Build Fedora ${{ matrix.release }} RPMs natively
         env:
           RPM_PRODUCER: ${{ matrix.producer }}
+          RPM_ADDITIONAL_CONSUMER: ${{ matrix.additional_consumer }}
         run: |
           set -euo pipefail
           # bubblewrap needs namespaces/mounts for the unprivileged GL builder.
@@ -189,9 +191,14 @@ jobs:
               fi
               bash scripts/build-rpm "$1"
               if [[ -n $2 ]]; then
-                python3 scripts/gstreamer_rpm_pair.py out "$AURORA_FEDORA_RELEASE"
+                packages=("$2" "$1")
+                if [[ -n $3 ]]; then
+                  bash scripts/build-rpm "$3"
+                  packages+=("$3")
+                fi
+                python3 scripts/gstreamer_rpm_pair.py out "$AURORA_FEDORA_RELEASE" "${packages[@]}"
               fi
-            ' build '${{ matrix.package }}' "$RPM_PRODUCER" 2>&1 | tee build.log
+            ' build '${{ matrix.package }}' "$RPM_PRODUCER" "$RPM_ADDITIONAL_CONSUMER" 2>&1 | tee build.log
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always() && matrix.release == '45' && matrix.package == 'mutter'
         with:
@@ -230,6 +237,14 @@ jobs:
         with:
           name: ${{ matrix.release == '44' && 'rpm-' || 'rpm-f45-' }}${{ matrix.package }}
           path: out/paired/${{ matrix.release == '44' && 'rpm-' || 'rpm-f45-' }}${{ matrix.package }}/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: success() && matrix.additional_consumer != ''
+        with:
+          name: ${{ matrix.release == '44' && 'rpm-' || 'rpm-f45-' }}${{ matrix.additional_consumer }}
+          path: out/paired/${{ matrix.release == '44' && 'rpm-' || 'rpm-f45-' }}${{ matrix.additional_consumer }}/
           if-no-files-found: error
           compression-level: 0
           retention-days: 30

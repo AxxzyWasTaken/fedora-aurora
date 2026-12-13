@@ -23,7 +23,7 @@
 
 Name:           gnome-shell
 Version:        51.1
-Release:        1%{?dist}.aurora12
+Release:        1%{?dist}.aurora13
 Summary:        Window management and application launching for GNOME
 
 License:        GPL-2.0-or-later
@@ -272,6 +272,15 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/org.gnome.Shell.Porta
 %{_datadir}/glib-2.0/schemas/*.xml
 
 %changelog
+* Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 51.1-1.aurora13
+- Ignore Stream/Input/Video consumer streams (such as camera-denoise input
+  and app capture streams) when computing kernel camera ownership and fall
+  back to PipeWire v4l2_device lookup when source-path is absent.
+- Remove the 500 ms ownership delay and evaluate camera/microphone ownership
+  synchronously before first paint to eliminate top-bar mic icon flicker.
+- Keep GNOME's top-bar capture icons visible whenever the primary display is
+  external, mirrored, or the built-in panel is off or lid-closed.
+
 * Thu Dec 10 2026 Ryan Murray <ryan@aurorasilicon.org> - 51.1-1.aurora12
 - Hide the top bar camera or microphone icon while every running capture of
   that kind is covered by the kernel indicator and the top bar is on the lit

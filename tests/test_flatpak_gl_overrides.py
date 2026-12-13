@@ -254,6 +254,7 @@ class OverrideCleanupTests(unittest.TestCase):
                 self.assert_retry()
 
     def enable(self, icd):
+        self.overrides.write_text('[Environment]\n' + '\n'.join(OWNED) + '\n')
         import json
         refs = self.root / 'repo/refs/heads/runtime/org.freedesktop.Platform.GL.aurora/aarch64'
         refs.mkdir(parents=True)
