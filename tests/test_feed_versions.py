@@ -75,8 +75,12 @@ class FeedVersionPayloadDriftTests(unittest.TestCase):
         for tag in (
             'FILENAMES', 'FILEDIGESTS', 'FILEMODES', 'FILELINKTOS',
             'FILEUSERNAME', 'FILEGROUPNAME', 'FILEFLAGS', 'FILECAPS',
+            'FILEVERIFYFLAGS', 'FILELANGS',
             'PREIN', 'POSTIN', 'PREUN', 'POSTUN', 'PRETRANS', 'POSTTRANS',
-            'REQUIRENAME', 'PROVIDENAME', 'TRIGGERSCRIPTS',
+            'PREUNTRANS', 'POSTUNTRANS', 'VERIFYSCRIPT',
+            'FILETRIGGERPRIORITIES', 'TRANSFILETRIGGERPRIORITIES',
+            'TRIGGERINDEX', 'FILETRIGGERINDEX', 'TRANSFILETRIGGERINDEX',
+            'REQUIRENAME', 'PROVIDENAME', 'ORDERNAME', 'TRIGGERSCRIPTS',
         ):
             self.assertIn(tag, q)
 
