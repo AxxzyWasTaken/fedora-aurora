@@ -21,6 +21,27 @@ def digest(path):
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
+def payload_digest(path):
+    """SHA-256 of an RPM's installed file manifest (names, digests, modes, symlink targets).
+
+    Independent of GPG signature headers and build-time metadata, so comparing an
+    unsigned candidate RPM against a signed base RPM at the same EVR catches real
+    payload changes without false positives on identical rebuilds.
+    """
+    try:
+        rows = subprocess.check_output(
+            ['rpm', '-qp', '--qf', '[%{FILENAMES}\t%{FILEDIGESTS}\t%{FILEMODES}\t%{FILELINKTOS}\n]', str(path)],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        )
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        return digest(path)
+    lines = sorted(line for line in rows.splitlines() if line)
+    if not lines:
+        return digest(path)
+    return hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()
+
+
 def asset_name(filename):
     """The name GitHub stored a release asset under: other characters
     become '.'. A snapshot signed before sign-repository.py used these
@@ -93,6 +114,22 @@ class MissingRequiredPackage(ValueError):
         self.recipe = recipe
 
 
+class UnbumpedPayloadReplacement(ValueError):
+    """A candidate RPM changed installed payload at the same EVR as the live base snapshot."""
+
+    def __init__(self, conflicts):
+        lines = [
+            f'{name}.{arch} ({source}): payload {old_digest[:12]} -> {new_digest[:12]}'
+            for name, arch, source, old_digest, new_digest in conflicts
+        ]
+        super().__init__(
+            'Candidate RPM payload changed without bumping EVR '
+            '(bump Release in the spec so dnf upgrades existing installs): '
+            + '; '.join(lines)
+        )
+        self.conflicts = conflicts
+
+
 def check_required(selected, expected):
     """Each REQUIRED_TOGETHER set is present, built from the expected Aurora source."""
     for recipe, packages in REQUIRED_TOGETHER.items():
@@ -124,21 +161,39 @@ def assemble(base, candidates, output, expected):
     if not fresh:
         raise ValueError('No candidate RPMs')
     rebuilt = {source.rsplit('-', 2)[0] for _, source in fresh.values()}
+    base_items = {}
     selected = {}
     for path in sorted(base.glob('*.rpm')) if base else []:
         if path.name.endswith(('.src.rpm', '.nosrc.rpm')):
             continue
         name, arch, source = metadata(path)
+        if (name, arch) in base_items:
+            raise ValueError(f'Duplicate base package: {name}.{arch}')
+        base_items[name, arch] = (path, source)
         # A base snapshot can outlive a recipe that was intentionally removed
         # from the distribution.  Do not carry that retired source forward;
         # the current recipe set is the repository contract.
         if source not in expected:
             continue
         if source.rsplit('-', 2)[0] not in rebuilt:
-            if (name, arch) in selected:
-                raise ValueError(f'Duplicate base package: {name}.{arch}')
             selected[name, arch] = (path, source)
-    selected.update(fresh)
+    conflicts = []
+    chosen_fresh = {}
+    for key, (fresh_path, fresh_source) in sorted(fresh.items()):
+        base_entry = base_items.get(key)
+        if base_entry is not None and base_entry[1] == fresh_source:
+            base_digest = payload_digest(base_entry[0])
+            fresh_digest = payload_digest(fresh_path)
+            if fresh_digest != base_digest:
+                conflicts.append((key[0], key[1], fresh_source, base_digest, fresh_digest))
+            else:
+                # Identical payload at the same EVR: keep the already-authenticated base RPM.
+                chosen_fresh[key] = base_entry
+                continue
+        chosen_fresh[key] = (fresh_path, fresh_source)
+    if conflicts:
+        raise UnbumpedPayloadReplacement(conflicts)
+    selected.update(chosen_fresh)
     actual = {source for _, source in selected.values()}
     if actual != expected:
         raise IncompleteSnapshot(expected - actual, actual - expected)

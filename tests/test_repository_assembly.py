@@ -69,6 +69,37 @@ class RepositoryTests(unittest.TestCase):
                                    {'mesa-aurora-26.3-2.src.rpm'})
         self.assertEqual(result, ['mesa-new.rpm'])
 
+    def test_same_evr_with_changed_payload_is_refused(self):
+        source = 'kernel-aurora-7.3.0-61.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'kernel-base.rpm', 'kernel-aurora-core', source)
+        self.rpm(self.candidates, 'kernel-new.rpm', 'kernel-aurora-core', source)
+        (self.base / 'kernel-base.rpm').write_bytes(b'old kernel payload')
+        (self.candidates / 'kernel-new.rpm').write_bytes(b'changed kernel payload')
+        output = self.root / 'result'
+        with self.assertRaisesRegex(assembly.UnbumpedPayloadReplacement, r'bump Release.*kernel-aurora-core\.aarch64'):
+            assembly.assemble(self.base, self.candidates, output, {source})
+        self.assertFalse(output.exists())
+
+    def test_same_evr_with_identical_payload_keeps_authenticated_base(self):
+        source = 'mesa-aurora-27.0-5.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'mesa-base.rpm', 'mesa-aurora', source)
+        self.rpm(self.candidates, 'mesa-rebuilt.rpm', 'mesa-aurora', source)
+        (self.base / 'mesa-base.rpm').write_bytes(b'identical payload bytes')
+        (self.candidates / 'mesa-rebuilt.rpm').write_bytes(b'identical payload bytes')
+        output = self.root / 'result'
+        result = assembly.assemble(self.base, self.candidates, output, {source})
+        self.assertEqual(result, ['mesa-base.rpm'])
+
+    def test_bumped_evr_with_changed_payload_is_accepted(self):
+        old_source = 'kernel-aurora-7.3.0-61.fc45.aurora.src.rpm'
+        new_source = 'kernel-aurora-7.3.0-62.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'kernel-61.rpm', 'kernel-aurora-core', old_source)
+        self.rpm(self.candidates, 'kernel-62.rpm', 'kernel-aurora-core', new_source)
+        (self.base / 'kernel-61.rpm').write_bytes(b'old kernel payload')
+        (self.candidates / 'kernel-62.rpm').write_bytes(b'new kernel payload')
+        result = assembly.assemble(self.base, self.candidates, self.root / 'result', {new_source})
+        self.assertEqual(result, ['kernel-62.rpm'])
+
 
 class RequiredFirefoxTests(unittest.TestCase):
     """A snapshot carries Aurora's firefox and firefox-langpacks together, or fails."""
