@@ -69,6 +69,65 @@ class RepositoryTests(unittest.TestCase):
                                    {'mesa-aurora-26.3-2.src.rpm'})
         self.assertEqual(result, ['mesa-new.rpm'])
 
+    def test_same_evr_with_changed_payload_is_refused(self):
+        source = 'kernel-aurora-7.3.0-61.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'kernel-base.rpm', 'kernel-aurora-core', source)
+        self.rpm(self.candidates, 'kernel-new.rpm', 'kernel-aurora-core', source)
+        (self.base / 'kernel-base.rpm').write_bytes(b'old kernel payload')
+        (self.candidates / 'kernel-new.rpm').write_bytes(b'changed kernel payload')
+        output = self.root / 'result'
+        with self.assertRaisesRegex(assembly.UnbumpedPayloadReplacement, r'bump Release.*kernel-aurora-core\.aarch64'):
+            assembly.assemble(self.base, self.candidates, output, {source})
+        self.assertFalse(output.exists())
+
+    def test_same_evr_with_identical_payload_keeps_authenticated_base(self):
+        source = 'mesa-aurora-27.0-5.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'mesa-base.rpm', 'mesa-aurora', source)
+        self.rpm(self.candidates, 'mesa-rebuilt.rpm', 'mesa-aurora', source)
+        (self.base / 'mesa-base.rpm').write_bytes(b'identical payload bytes')
+        (self.candidates / 'mesa-rebuilt.rpm').write_bytes(b'identical payload bytes')
+        output = self.root / 'result'
+        result = assembly.assemble(self.base, self.candidates, output, {source})
+        self.assertEqual(result, ['mesa-base.rpm'])
+
+    def test_bumped_evr_with_changed_payload_is_accepted(self):
+        old_source = 'kernel-aurora-7.3.0-61.fc45.aurora.src.rpm'
+        new_source = 'kernel-aurora-7.3.0-62.fc45.aurora.src.rpm'
+        self.rpm(self.base, 'kernel-61.rpm', 'kernel-aurora-core', old_source)
+        self.rpm(self.candidates, 'kernel-62.rpm', 'kernel-aurora-core', new_source)
+        (self.base / 'kernel-61.rpm').write_bytes(b'old kernel payload')
+        (self.candidates / 'kernel-62.rpm').write_bytes(b'new kernel payload')
+        result = assembly.assemble(self.base, self.candidates, self.root / 'result', {new_source})
+        self.assertEqual(result, ['kernel-62.rpm'])
+
+    def test_same_evr_owner_group_flag_and_scriptlet_mutations_refused(self):
+        source = 'demo-1.0-1.fc45.src.rpm'
+        self.rpm(self.base, 'demo-base.rpm', 'demo', source)
+        self.rpm(self.candidates, 'demo-new.rpm', 'demo', source)
+        base_path = self.base / 'demo-base.rpm'
+        cand_path = self.candidates / 'demo-new.rpm'
+        base_manifest = (
+            'F\t/usr/share/demo/item\tabc123\t33188\t\troot\troot\t0\t\n'
+            'POSTIN\x1f:\x1f/bin/sh\x1e'
+        )
+        variants = {
+            'owner': base_manifest.replace('\troot\troot\t0', '\tnobody\troot\t0'),
+            'group': base_manifest.replace('\troot\troot\t0', '\troot\tnobody\t0'),
+            'flags': base_manifest.replace('\troot\troot\t0', '\troot\troot\t2'),
+            'postin': base_manifest.replace('POSTIN\x1f:', 'POSTIN\x1ftrue'),
+        }
+        for label, mutated in variants.items():
+            with self.subTest(variant=label):
+                output = self.root / f'result-{label}'
+                with patch.object(
+                    assembly.subprocess,
+                    'check_output',
+                    side_effect=lambda cmd, **kw: base_manifest if cmd[-1] == str(base_path) else mutated,
+                ):
+                    with self.assertRaisesRegex(assembly.UnbumpedPayloadReplacement, r'bump Release.*demo\.aarch64'):
+                        assembly.assemble(self.base, self.candidates, output, {source})
+                self.assertFalse(output.exists())
+
 
 class RequiredFirefoxTests(unittest.TestCase):
     """A snapshot carries Aurora's firefox and firefox-langpacks together, or fails."""
