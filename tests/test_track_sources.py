@@ -17,6 +17,19 @@ NEW = 'c' * 40
 TODAY = datetime.date(2026, 10, 23)
 
 
+class PairedSourceTests(unittest.TestCase):
+    def test_aura_update_preserves_identical_stage1_source(self):
+        source = {'commit': 'a' * 40, 'sha256': 'b' * 64}
+        nested = {'extra_sources': {'aura-stage1': source}}
+        for pair in ({**source, **nested}, {**nested, **source}):
+            text = json.dumps({'aura': pair}, indent=2) + '\n'
+            pins = json.loads(text)
+            pins['aura'].update(commit='c' * 40, sha256='d' * 64)
+            updated = module.tl.edit_pins_text(text, pins)
+            self.assertEqual(updated, json.dumps(pins, indent=2) + '\n')
+            self.assertEqual(json.loads(updated)['aura']['extra_sources']['aura-stage1'], source)
+
+
 class FedoraSpecTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -54,9 +67,11 @@ class FedoraSpecTests(unittest.TestCase):
     def test_aura_bumps_release_and_records_a_changelog_entry(self):
         before = int(module.tl.spec_field(self.spec('aura'), 'Release').split('%')[0])
         version = module.tl.spec_field(self.spec('aura'), 'Version')
+        stage1 = self.pins['aura']['extra_sources']['aura-stage1']['commit']
         notes = module.update_recipe(self.root, self.item('aura'), TODAY)
         text = self.spec('aura')
         self.assertIn(f'%global commit {NEW}\n', text)
+        self.assertIn(f'%global stage1_commit {stage1}\n', text)
         self.assertIn(f'%autosetup -n aura-{NEW}\n', text)
         self.assertEqual(int(module.tl.spec_field(text, 'Release').split('%')[0]), before + 1)
         self.assertIn(f'%changelog\n* Fri Oct 23 2026 Aurora Silicon <hey@djdev.me> - {version}-{before + 1}\n'

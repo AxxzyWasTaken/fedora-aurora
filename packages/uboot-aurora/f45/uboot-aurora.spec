@@ -1,8 +1,8 @@
 %global debug_package %{nil}
-%global commit c34d0d8c0a92b6d34efcff11397aa2f75f1d5d1d
+%global commit 870bd78147ddbce0f8ef2e3aceb05f099df3835b
 Name: uboot-aurora
 Version: 2026.07
-Release: 21%{?dist}
+Release: 22%{?dist}
 Summary: Aurora U-Boot for Apple Silicon
 License: GPL-2.0-or-later
 URL: https://github.com/aurora-silicon/u-boot
@@ -17,7 +17,7 @@ BuildRequires: gcc make bc bison flex dtc python3 python3-pyelftools swig openss
 Aurora U-Boot for Apple Silicon. Built from the recorded Aurora source revision.
 
 %prep
-%autosetup -n u-boot-c34d0d8c0a92b6d34efcff11397aa2f75f1d5d1d
+%autosetup -n u-boot-870bd78147ddbce0f8ef2e3aceb05f099df3835b
 
 %build
 make O=build-aurora apple_m1_defconfig
@@ -37,6 +37,9 @@ ln -s ../aurora-boot/u-boot-nodtb.bin %{buildroot}/usr/lib/asahi-boot/u-boot-nod
 /usr/lib/asahi-boot/u-boot-nodtb.bin
 
 %changelog
+* Mon Dec 14 2026 Aurora Silicon - 2026.07-22
+- Map all Apple DRAM banks and support T8152 EFI boot (870bd78147dd).
+
 * Sun Dec 13 2026 Ryan Murray <ryan@aurorasilicon.org> - 2026.07-21
 - Track aurora-silicon/u-boot aurora-wip at c34d0d8c0a92 (#84, #87).
 
