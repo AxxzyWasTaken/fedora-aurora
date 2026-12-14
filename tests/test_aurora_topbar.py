@@ -66,6 +66,12 @@ class AuroraTopBarTests(unittest.TestCase):
         self.assertIsNotNone(key)
         self.assertEqual(key.attrib.get('type'), 'b')
         self.assertEqual((key.findtext('default') or '').strip(), 'true')
+        layout_key = schema.find("./key[@name='layout']")
+        self.assertIsNotNone(layout_key)
+        self.assertEqual(layout_key.attrib.get('type'), 's')
+        self.assertEqual((layout_key.findtext('default') or '').strip(), "'split'")
+        choices = [c.attrib.get('value') for c in layout_key.findall('./choices/choice')]
+        self.assertEqual(choices, ['split', 'right'])
 
         compiler = shutil.which('glib-compile-schemas')
         if compiler:
@@ -101,6 +107,7 @@ import {{
     computeSplitLayout,
     deriveNotchBandCutout,
     isValidCutout,
+    normalizeLayoutMode,
     parseCaptureIndicator,
     parseCutoutGeometry,
     parseDtCutout,
@@ -225,9 +232,11 @@ const neoLayout = computeSplitLayout({{
 assert.ok(neoLayout.originX + neoLayout.dateBox.x2 - 3 < 599);
 assert.ok(neoLayout.originX + neoLayout.timeBox.x1 + 3 > 605);
 
-// PROLED pill + dot 8 pt right of pill: right side shifts past dot so time never overlaps dot
+// PROLED pill + tightened 5 pt kernel dot (visible 14x14 bounds, 1580..1594 native):
+// circle runs 790.5..796.5 logical px (5 px right of pill 785.5); hover pill clears AA rim
+// (797.0) and time text (actor + 3 border + 6 padding) lands ~1 dot-width (~7.5 px) clear.
 const pillProj = projectCutout(pill, 1512, 993, 0);
-const pillDot = parseCaptureIndicator('camera 1587 42 12 12 dot');
+const pillDot = parseCaptureIndicator('camera 1580 41 14 14 dot');
 const pillKeep = computeIndicatorKeepout(pillProj, pillDot, {{scale: 0.5, panelWidth: 1512}});
 assert.ok(pillKeep.right > pillProj.right);
 const pillDotLayout = computeSplitLayout({{
@@ -235,22 +244,30 @@ const pillDotLayout = computeSplitLayout({{
     actorGap: pillKeep.actorGap, leftGap: pillKeep.leftGap, rightGap: pillKeep.rightGap,
     dateWidth: 58, timeWidth: 84,
 }});
-// Dot logical right edge is (1587 + 12) * 0.5 = 799.5; visible time left edge must clear it
-assert.ok(pillDotLayout.originX + pillDotLayout.timeBox.x1 + 3 > 799.5);
+const pillVisTimeLeft = pillDotLayout.originX + pillDotLayout.timeBox.x1 + 3;
+const pillTimeTextLeft = pillVisTimeLeft + 6;
+assert.ok(pillVisTimeLeft >= 798);
+assert.ok(pillTimeTextLeft - 796.5 >= 6 && pillTimeTextLeft - 796.5 <= 8);
 // Left side stays anchored to the pill
 assert.ok(pillDotLayout.originX + pillDotLayout.dateBox.x2 - 3 < pillProj.left);
 
-// Notch + dot 8 pt right of notch: right side shifts past dot
+// Notch + tightened 5 pt kernel dot (visible 14x14 bounds): right side shifts past dot
 const notchCutout = parseCutoutGeometry('2880 1864 1286 0 308 55 0 17 64');
 const notchProj = projectCutout(notchCutout, 1440, 932, 0);
-const notchDot = parseCaptureIndicator('mic 1610 26 12 12 dot');
+const notchDot = parseCaptureIndicator('mic 1603 25 14 14 dot');
 const notchKeep = computeIndicatorKeepout(notchProj, notchDot, {{scale: 0.5, panelWidth: 1440}});
 const notchDotLayout = computeSplitLayout({{
     panelWidth: 1440, cutoutLeft: notchKeep.left, cutoutRight: notchKeep.right,
     actorGap: notchKeep.actorGap, leftGap: notchKeep.leftGap, rightGap: notchKeep.rightGap,
     dateWidth: 58, timeWidth: 84,
 }});
-assert.ok(notchDotLayout.originX + notchDotLayout.timeBox.x1 + 3 > (1610 + 12) * 0.5);
+assert.ok(notchDotLayout.originX + notchDotLayout.timeBox.x1 + 3 > (1603 + 14) * 0.5);
+
+assert.equal(normalizeLayoutMode('split'), 'split');
+assert.equal(normalizeLayoutMode('right'), 'right');
+assert.equal(normalizeLayoutMode(''), 'split');
+assert.equal(normalizeLayoutMode('unknown'), 'split');
+assert.equal(normalizeLayoutMode(null), 'split');
 """
         with tempfile.TemporaryDirectory() as tmp:
             test_file = Path(tmp) / 'run.mjs'
