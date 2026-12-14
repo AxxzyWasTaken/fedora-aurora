@@ -82,9 +82,9 @@ python3 -I %{SOURCE7} %{SOURCE4} legacy-full legacy-speakers
 %check
 make install DESTDIR="$PWD/check-root" PREFIX=/usr
 wp=check-root/usr/share/wireplumber/wireplumber.conf.d/99-asahi.conf
-# No speaker graph, speaker FIR or speaker rule of the Asahi stack.
+# No speaker graph, speaker FIR or speaker rule of the Asahi stack (ignore comments).
 test -z "$(find check-root/usr/share/asahi-audio \( -name 'graph*.json' -o -name '*.wav' \) -print)"
-if grep -Eq 'graph[^"/]*\.json|RawSpeakers|asahi-lock-volume' "$wp"; then
+if grep -Ev '^[[:space:]]*#' "$wp" | grep -Eq 'graph[^"/]*\.json|RawSpeakers|asahi-lock-volume'; then
     echo '99-asahi.conf still creates or locks a speaker path' >&2; exit 1
 fi
 test ! -e check-root/usr/share/wireplumber/scripts/device/asahi-lock-volume.lua
