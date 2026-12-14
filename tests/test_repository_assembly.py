@@ -100,6 +100,34 @@ class RepositoryTests(unittest.TestCase):
         result = assembly.assemble(self.base, self.candidates, self.root / 'result', {new_source})
         self.assertEqual(result, ['kernel-62.rpm'])
 
+    def test_same_evr_owner_group_flag_and_scriptlet_mutations_refused(self):
+        source = 'demo-1.0-1.fc45.src.rpm'
+        self.rpm(self.base, 'demo-base.rpm', 'demo', source)
+        self.rpm(self.candidates, 'demo-new.rpm', 'demo', source)
+        base_path = self.base / 'demo-base.rpm'
+        cand_path = self.candidates / 'demo-new.rpm'
+        base_manifest = (
+            'F\t/usr/share/demo/item\tabc123\t33188\t\troot\troot\t0\t\n'
+            'POSTIN\x1f:\x1f/bin/sh\x1e'
+        )
+        variants = {
+            'owner': base_manifest.replace('\troot\troot\t0', '\tnobody\troot\t0'),
+            'group': base_manifest.replace('\troot\troot\t0', '\troot\tnobody\t0'),
+            'flags': base_manifest.replace('\troot\troot\t0', '\troot\troot\t2'),
+            'postin': base_manifest.replace('POSTIN\x1f:', 'POSTIN\x1ftrue'),
+        }
+        for label, mutated in variants.items():
+            with self.subTest(variant=label):
+                output = self.root / f'result-{label}'
+                with patch.object(
+                    assembly.subprocess,
+                    'check_output',
+                    side_effect=lambda cmd, **kw: base_manifest if cmd[-1] == str(base_path) else mutated,
+                ):
+                    with self.assertRaisesRegex(assembly.UnbumpedPayloadReplacement, r'bump Release.*demo\.aarch64'):
+                        assembly.assemble(self.base, self.candidates, output, {source})
+                self.assertFalse(output.exists())
+
 
 class RequiredFirefoxTests(unittest.TestCase):
     """A snapshot carries Aurora's firefox and firefox-langpacks together, or fails."""

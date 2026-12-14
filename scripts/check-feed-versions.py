@@ -80,20 +80,52 @@ def label(evr):
     return f'{epoch + ":" if epoch not in ("", "0") else ""}{version}-{release}'
 
 
+RPM_CONTENT_QUERY = (
+    '[F\t%{FILENAMES}\t%{FILEDIGESTS}\t%{FILEMODES}\t%{FILELINKTOS}\t%{FILEUSERNAME}\t%{FILEGROUPNAME}\t%{FILEFLAGS}\t%{FILECAPS}\n]'
+    '[REQ\t%{REQUIRENAME}\t%{REQUIREFLAGS}\t%{REQUIREVERSION}\n]'
+    '[PROV\t%{PROVIDENAME}\t%{PROVIDEFLAGS}\t%{PROVIDEVERSION}\n]'
+    '[CONF\t%{CONFLICTNAME}\t%{CONFLICTFLAGS}\t%{CONFLICTVERSION}\n]'
+    '[OBS\t%{OBSOLETENAME}\t%{OBSOLETEFLAGS}\t%{OBSOLETEVERSION}\n]'
+    '[REC\t%{RECOMMENDNAME}\t%{RECOMMENDFLAGS}\t%{RECOMMENDVERSION}\n]'
+    '[SUG\t%{SUGGESTNAME}\t%{SUGGESTFLAGS}\t%{SUGGESTVERSION}\n]'
+    '[SUP\t%{SUPPLEMENTNAME}\t%{SUPPLEMENTFLAGS}\t%{SUPPLEMENTVERSION}\n]'
+    '[ENH\t%{ENHANCENAME}\t%{ENHANCEFLAGS}\t%{ENHANCEVERSION}\n]'
+    '[TRIGS\t%{TRIGGERSCRIPTS}\x1e]'
+    '[TRIGP\t%{TRIGGERSCRIPTPROG}\x1e]'
+    '[TRIGM\t%{TRIGGERNAME}\t%{TRIGGERFLAGS}\t%{TRIGGERVERSION}\n]'
+    '[FTRIGS\t%{FILETRIGGERSCRIPTS}\x1e]'
+    '[FTRIGP\t%{FILETRIGGERSCRIPTPROG}\x1e]'
+    '[FTRIGM\t%{FILETRIGGERNAME}\t%{FILETRIGGERFLAGS}\t%{FILETRIGGERVERSION}\n]'
+    '[TFTRIGS\t%{TRANSFILETRIGGERSCRIPTS}\x1e]'
+    '[TFTRIGP\t%{TRANSFILETRIGGERSCRIPTPROG}\x1e]'
+    '[TFTRIGM\t%{TRANSFILETRIGGERNAME}\t%{TRANSFILETRIGGERFLAGS}\t%{TRANSFILETRIGGERVERSION}\n]'
+    'PREIN\x1f%|PREIN?{%{PREIN}}:{}|\x1f%|PREINPROG?{%{PREINPROG}}:{}|\x1e'
+    'POSTIN\x1f%|POSTIN?{%{POSTIN}}:{}|\x1f%|POSTINPROG?{%{POSTINPROG}}:{}|\x1e'
+    'PREUN\x1f%|PREUN?{%{PREUN}}:{}|\x1f%|PREUNPROG?{%{PREUNPROG}}:{}|\x1e'
+    'POSTUN\x1f%|POSTUN?{%{POSTUN}}:{}|\x1f%|POSTUNPROG?{%{POSTUNPROG}}:{}|\x1e'
+    'PRETRANS\x1f%|PRETRANS?{%{PRETRANS}}:{}|\x1f%|PRETRANSPROG?{%{PRETRANSPROG}}:{}|\x1e'
+    'POSTTRANS\x1f%|POSTTRANS?{%{POSTTRANS}}:{}|\x1f%|POSTTRANSPROG?{%{POSTTRANSPROG}}:{}|\x1e'
+)
+
+
 def rpm_payload_digest(path):
-    """SHA-256 of an RPM's installed file manifest, independent of GPG signatures."""
+    """SHA-256 of an RPM's signature-independent install-affecting manifest.
+
+    Covers installed files (path, digest, mode, symlink target, owner, group,
+    file flags, capabilities), dependencies/provides/conflicts/obsoletes/weak
+    deps, triggers, and install/uninstall/transaction scriptlets.
+    """
     try:
         rows = subprocess.check_output(
-            ['rpm', '-qp', '--qf', '[%{FILENAMES}\t%{FILEDIGESTS}\t%{FILEMODES}\t%{FILELINKTOS}\n]', str(path)],
+            ['rpm', '-qp', '--qf', RPM_CONTENT_QUERY, str(path)],
             stderr=subprocess.DEVNULL,
             text=True,
         )
     except (FileNotFoundError, subprocess.CalledProcessError):
         return lib.sha256_file(path)
-    lines = sorted(line for line in rows.splitlines() if line)
-    if not lines:
+    if not rows:
         return lib.sha256_file(path)
-    return hashlib.sha256('\n'.join(lines).encode('utf-8')).hexdigest()
+    return hashlib.sha256(rows.encode('utf-8')).hexdigest()
 
 
 def rpm_paths_by_key(directory):

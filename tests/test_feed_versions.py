@@ -70,5 +70,43 @@ class FeedVersionPayloadDriftTests(unittest.TestCase):
             self.assertEqual(feed_versions.same_version_payload_drift(self.old, self.new), [])
 
 
+    def test_content_query_covers_ownership_flags_scripts_and_deps(self):
+        q = feed_versions.RPM_CONTENT_QUERY
+        for tag in (
+            'FILENAMES', 'FILEDIGESTS', 'FILEMODES', 'FILELINKTOS',
+            'FILEUSERNAME', 'FILEGROUPNAME', 'FILEFLAGS', 'FILECAPS',
+            'PREIN', 'POSTIN', 'PREUN', 'POSTUN', 'PRETRANS', 'POSTTRANS',
+            'REQUIRENAME', 'PROVIDENAME', 'TRIGGERSCRIPTS',
+        ):
+            self.assertIn(tag, q)
+
+    def test_same_evr_owner_group_flag_and_scriptlet_mutations_detected(self):
+        base_manifest = (
+            'F\t/usr/share/demo/item\tabc123\t33188\t\troot\troot\t0\t\n'
+            'POSTIN\x1f:\x1f/bin/sh\x1e'
+        )
+        variants = {
+            'owner': base_manifest.replace('\troot\troot\t0', '\tnobody\troot\t0'),
+            'group': base_manifest.replace('\troot\troot\t0', '\troot\tnobody\t0'),
+            'flags': base_manifest.replace('\troot\troot\t0', '\troot\troot\t2'),
+            'postin': base_manifest.replace('POSTIN\x1f:', 'POSTIN\x1ftrue'),
+        }
+        old_rpm = self.old / 'demo-1.0-1.fc45.noarch.rpm'
+        new_rpm = self.new / 'demo-1.0-1.fc45.noarch.rpm'
+        old_rpm.write_bytes(b'identical raw placeholder')
+        new_rpm.write_bytes(b'identical raw placeholder')
+        for label, mutated in variants.items():
+            with self.subTest(variant=label):
+                def fake_rpm(cmd, **kw):
+                    qf = cmd[cmd.index('--qf') + 1]
+                    path = cmd[-1]
+                    if qf == feed_versions.RPM_CONTENT_QUERY:
+                        return base_manifest if path == str(old_rpm) else mutated
+                    return 'demo\tnoarch\t0\t1.0\t1.fc45'
+                with patch.object(feed_versions.subprocess, 'check_output', side_effect=fake_rpm):
+                    drift = feed_versions.same_version_payload_drift(self.old, self.new)
+                self.assertEqual(len(drift), 1)
+                self.assertEqual(drift[0][0], 'demo.noarch')
+
 if __name__ == '__main__':
     unittest.main()
