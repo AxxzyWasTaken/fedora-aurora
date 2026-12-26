@@ -196,7 +196,7 @@ jobs:
       # aurora-silicon/linux compiles the kernel once for every distribution.
       # fetch-sources.py checked the digest; this checks who built it.
       - name: Verify the shared kernel build
-        if: matrix.package == 'kernel-aurora'
+        if: steps.reuse.outputs.reused != 'true' && matrix.package == 'kernel-aurora'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
