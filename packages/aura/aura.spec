@@ -1,8 +1,8 @@
 %global debug_package %{nil}
-%global commit f9939cd423201bb1011af23fb8be1e38338fd360
-# Stage 2 is b23.2 plus two commits: the J614s ISP handoff and the Neo fix.
-# This is the describe label. Installed update-aura versions can order it; they
-# cannot order a +suffix.
+%global commit c4de841f0bb7688824ddddbe892be85ed1edf91e
+# Stage 2 is b23.2 plus Patch0 and Patch1. aura commit f9939cd4 (b23.2 + a
+# cherry-pick of b63959a9 + the Neo fix) is that exact tree, so use its describe label.
+# Installed update-aura versions can order it; they cannot order a +suffix.
 %global release_tag v1.0.0b23.2-2-gf9939cd4
 # Isolate the Stage 1 build and its tools even when the release pins match.
 %global stage1_commit 11f47bfdc777da4dbbc44524ffe83883099c4c5e
@@ -19,6 +19,8 @@ URL: https://github.com/aurora-silicon/aura
 Source0: aura-%{commit}.tar.gz
 Source1: aura-stage1-%{stage1_commit}.tar.gz
 Source2: aura-1.0.0b23-stage1.zip
+Patch0: 0001-kboot-j614s-isp-handoff.patch
+Patch1: 0002-kboot-t8140-encoder-1-off.patch
 %global stage1_raw_sha256 c127a22605d6e6d1173fbab5f17e7006d8ec7c826216a6377c8ec5753204b5fe
 %global stage1_macho_sha256 ee6b7a511ab14384f2b03c2991da1f6f3c57c4d46b5c857f2237e2e49d679cf3
 %global stage1_boot_macho_sha256 ba4e99ca191dae351fb81d3ac30743b3e04edc9e4bc032575d2ed1de9a03b7d2
@@ -42,7 +44,7 @@ Requires: aurora-ctxr-execmem
 Aurora bootloader for Apple Silicon. Built from the recorded Aurora source revision.
 
 %prep
-%autosetup -p1 -n aura-f9939cd423201bb1011af23fb8be1e38338fd360
+%autosetup -p1 -n aura-c4de841f0bb7688824ddddbe892be85ed1edf91e
 mkdir -p ../stage1-src
 tar -xzf %{SOURCE1} --strip-components=1 -C ../stage1-src
 rm -rf ../stage1-release
@@ -117,9 +119,9 @@ install -Dm644 ../stage1-src/tools/recovery/enroll-stage1.sh %{buildroot}%{_data
 
 %changelog
 * Sun Dec 27 2026 Ryan Murray <ryan@aurorasilicon.org> - 1.0.0~b23.2-2
-- MacBook Neo: leave the second video encoder off. With system firmware 27.2
-  the start stopped at the logo on the Neos that have it. Stage 2 is labelled
-  1.0.0b23.2-2-gf9939cd4 and contains the J614s ISP handoff, which was Patch0.
+- MacBook Neo: leave the second video encoder off (Patch1). With system
+  firmware 27.2 the start stopped at the logo on the Neos that have it.
+  Label Stage 2 1.0.0b23.2-2-gf9939cd4, the aura commit with both patches.
   Stage 1 is unchanged.
 
 * Wed Dec 23 2026 Ryan Murray <ryan@aurorasilicon.org> - 1.0.0~b23.2-1
