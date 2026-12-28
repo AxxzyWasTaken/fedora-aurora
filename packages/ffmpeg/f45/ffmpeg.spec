@@ -100,7 +100,7 @@ Name:           ffmpeg
 %global pkg_name %{name}%{?pkg_suffix}
 
 Version:        9.0.3
-Release:        1%{?dist}.aurora2
+Release:        1%{?dist}.aurora3
 Summary:        A complete solution to record, convert and stream audio and video
 License:        GPL-3.0-or-later
 URL:            https://ffmpeg.org/
@@ -1005,6 +1005,7 @@ done
     done
     for direction in DECODER ENCODER; do
         grep -q "#define CONFIG_PRORES_V4L2M2M_${direction} 1" config_components.h
+        grep -Fxq "#define CONFIG_MJPEG_V4L2M2M_${direction} 1" config_components.h
     done
 )
 %endif
@@ -1048,6 +1049,10 @@ rm -rf %{buildroot}%{_datadir}
 
 
 %changelog
+* Mon Dec 28 2026 David Tal <95068538+tuxpepe1893@users.noreply.github.com> - 9.0.3-1.aurora3
+- Require both CONFIG_MJPEG_V4L2M2M_DECODER and CONFIG_MJPEG_V4L2M2M_ENCODER
+  in the secondary freeworld/codec_source verification check on Fedora 45.
+
 * Thu Dec 24 2026 BL3IP <230514768+BL3IP@users.noreply.github.com> - 9.0.3-1.aurora2
 - Add the mjpeg_v4l2m2m decoder and encoder for the JPEG engines.
 
