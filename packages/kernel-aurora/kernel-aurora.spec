@@ -1,9 +1,9 @@
 # aurora-silicon/linux compiles the kernel once for every distribution
 # (.github/workflows/kernel-dist.yml there). This recipe packages that build:
 # uname -r, the modules and their signatures are the same on each of them.
-# The published build of this commit, dist-release-7.4.0-aurora24:
-%global commit 687a10678c403e57b4d6591b468db3b4397378e1
-%global krel 7.4.0-aurora24
+# The published build of this commit, dist-release-7.4.0-aurora26:
+%global commit 19fb5b8d384197fb79d5b9ac36ca65694627e953
+%global krel 7.4.0-aurora26
 %global debug_package %{nil}
 # rpm's strip passes would rewrite each .ko and drop its signature, so they are
 # off; %%check verifies the signatures.
@@ -23,7 +23,7 @@
 Name: kernel-aurora
 Version: 7.4.0
 # aurora<build>.<packaging>: the second number is this recipe's own.
-Release: aurora24.1%{?dist}
+Release: aurora26.1%{?dist}
 Summary: Aurora kernel for Apple Silicon Macs
 License: GPL-2.0-only
 URL: https://github.com/aurora-silicon/linux
@@ -284,6 +284,25 @@ fi
 %{_docdir}/aurora-userpages/
 
 %changelog
+* Mon Dec 28 2026 Aurora Silicon <hey@djdev.me> - 7.4.0-aurora26.1
+- Linux 7.4, from aurora-silicon/linux at 19fb5b8.
+- The fans of the 14-inch MacBook Pro with M2 Pro start in time under
+  heavy load, and both M2 Pro models use their own temperature sensors.
+- MacBook Neo on macOS 27.2 firmware: the built-in screen no longer goes
+  black while the optional capture indicator is shown.
+- USB devices in a dock stay connected when a display fails to start.
+- Wi-Fi on Macs with M5 Pro, M5 Max or M5 Ultra stalls less often.
+- One more Wi-Fi fix for the MacBook Neo.
+- MacBook Neo on macOS 27.2 firmware: colours without red, such as pure
+  green and blue, no longer appear black in Omarchy and Sway. Reported by
+  3looolyyy.
+- Don't lose the answer to the Secure Enclave's first request while the
+  driver starts; in a test this led to a restart in deep sleep.
+- Sleep lightly instead of restarting when the driver notices that the
+  Secure Enclave has stopped answering.
+- Many fixes for sleep, graphics, displays and Wi-Fi.
+- Add drivers for more USB, Thunderbolt and SD devices.
+
 * Sun Dec 27 2026 Aurora Silicon <hey@djdev.me> - 7.4.0-aurora24.1
 - Linux 7.4, from aurora-silicon/linux at 687a106.
 - Wi-Fi on the MacBook Neo no longer drops when a download starts.

@@ -1,4 +1,4 @@
-%global commit ecade607cd56e743f4e6bb733fad46c7d9b37754
+%global commit 69ae6477eaa3d479aaa89b2f818468cb2374f5dc
 # APFS (aurora-silicon/apfs kmod/) is built with this kernel and installed
 # with its modules, so modules_install signs it with this build's key and
 # 'modprobe apfs' works on a stock install. Pinned in sources.json.
@@ -18,7 +18,7 @@
 %global ctxr_execmem 1
 Name: kernel-aurora
 Version: 7.3.0
-Release: 88%{?dist}.aurora
+Release: 89%{?dist}.aurora
 Summary: Aurora kernel for Apple Silicon Macs
 License: GPL-2.0-only
 URL: https://github.com/aurora-silicon/linux
@@ -249,6 +249,19 @@ fi
 %{_docdir}/aurora-userpages/
 
 %changelog
+* Mon Dec 28 2026 Aurora Silicon <hey@djdev.me> - 7.3.0-89
+- Wi-Fi fix for the MacBook Neo.
+- MacBook Neo on macOS 27.2 firmware: colours without red, such as pure
+  green and blue, no longer appear black in Omarchy and Sway. Reported by
+  3looolyyy.
+- Don't lose the answer to the Secure Enclave's first request while the
+  driver starts; in a test this led to a restart in deep sleep.
+- Sleep lightly instead of restarting when the driver notices that the
+  Secure Enclave has stopped answering.
+- MacBook Neo on macOS 27.2 firmware: the built-in screen no longer goes
+  black while the optional capture indicator is shown.
+- One small fix for the camera.
+
 * Mon Dec 28 2026 Aurora Silicon <hey@djdev.me> - 7.3.0-88
 - Build from this release's own recipe folder; the kernel source is unchanged.
 

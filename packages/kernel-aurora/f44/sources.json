@@ -1,11 +1,11 @@
 {
   "kernel-aurora": {
     "repository": "https://github.com/aurora-silicon/linux",
-    "commit": "ecade607cd56e743f4e6bb733fad46c7d9b37754",
+    "commit": "69ae6477eaa3d479aaa89b2f818468cb2374f5dc",
     "version": "7.3.0",
-    "source_url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/ecade607cd56e743f4e6bb733fad46c7d9b37754",
-    "archive_root": "linux-ecade607cd56e743f4e6bb733fad46c7d9b37754",
-    "sha256": "6e363013b17e1e7c98c781630e9b12bc68811abff70a08f8969035fb65be64aa",
+    "source_url": "https://codeload.github.com/aurora-silicon/linux/tar.gz/69ae6477eaa3d479aaa89b2f818468cb2374f5dc",
+    "archive_root": "linux-69ae6477eaa3d479aaa89b2f818468cb2374f5dc",
+    "sha256": "9aa920397d2492e7f8324ab751c03b0c838e116bb515b4f4c4a9f1000b3e3247",
     "extra_sources": {
       "apfs": {
         "repository": "https://github.com/aurora-silicon/apfs",
