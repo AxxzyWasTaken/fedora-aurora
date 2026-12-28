@@ -30,7 +30,7 @@ Name: mesa-aurora-fex-guest
 Version: %{host_version}
 Release: %{host_release}
 Summary: Aurora Mesa (x86_64 and i686) as the FEX guest graphics provider
-License: MIT
+License: MIT AND GPL-2.0-or-later AND LGPL-2.1-or-later
 URL: https://github.com/aurora-silicon/mesa
 Source0: mesa-aurora-fex-guest-%{commit}.tar.gz
 Source1: aurora-fex-mesa.service
@@ -72,6 +72,7 @@ BuildRequires: elfutils-libelf-devel(x86-64) elfutils-libelf-devel(x86-32)
 BuildRequires: libglvnd-devel(x86-64) libglvnd-devel(x86-32)
 BuildRequires: libdisplay-info-devel(x86-64) libdisplay-info-devel(x86-32)
 BuildRequires: vulkan-loader-devel(x86-64) vulkan-loader-devel(x86-32)
+BuildRequires: glibc(x86-64)
 BuildRequires: glibc-devel(x86-64) glibc-devel(x86-32) libstdc++-devel(x86-64) libstdc++-devel(x86-32)
 BuildRequires: libgcc(x86-32) libatomic(x86-64) libatomic(x86-32)
 # Indirect pkg-config requirements (wayland, llvm, xcb, libdrm), named per arch:
@@ -150,6 +151,10 @@ DESTDIR=$L meson install -C b64 --no-rebuild
 DESTDIR=$L meson install -C b32 --no-rebuild
 rm -rf $L/usr/include $L/usr/lib64/pkgconfig $L/usr/lib/pkgconfig
 echo %{commit} > $L/.aurora-mesa-commit
+# The Fedora FEX image lacks ldconfig. Without a guest copy, pressure-vessel
+# uses the ARM tool, which labels x86-64 libraries as AArch64 in the cache.
+install -Dm755 /usr/bin/ldconfig "$L/usr/bin/ldconfig"
+cp -a /usr/share/licenses/glibc glibc-licenses
 # The drivers link the builder's expat, which can be newer than the one in
 # the stock x86 image (Fedora 45's drivers need LIBEXPAT_2.9.0, its FEX image
 # from 2026-09-20 has 2.8.0). The loader then refuses libgallium and x86 OpenGL
@@ -164,6 +169,15 @@ install -Dm644 %{SOURCE1} %{buildroot}%{_unitdir}/aurora-fex-mesa.service
 install -Dm644 %{SOURCE2} %{buildroot}%{_presetdir}/80-aurora-fex-mesa.preset
 
 %check
+# The tool runs under FEX before the guest has a usable library cache.
+tool=%{buildroot}%{layer}/usr/bin/ldconfig
+test -x "$tool"
+readelf -h "$tool" | grep -q 'Class:.*ELF64'
+readelf -h "$tool" | grep -q 'Machine:.*X86-64'
+if readelf -lW "$tool" | grep -q INTERP; then
+  echo 'The guest needs a static x86-64 ldconfig' >&2
+  exit 1
+fi
 # Mesa renamed libvulkan_asahi.so to libvulkan_aurora.so; check whichever
 # the pinned commit installs.
 vk64=%{buildroot}%{layer}/usr/lib64/libvulkan_aurora.so
@@ -231,6 +245,7 @@ if [ -e /run/aurora-fex-mesa.upgrade ]; then
 fi
 
 %files
+%license glibc-licenses
 %{layer}
 %dir /usr/share/guestos/aurora-fex-mesa
 %{_unitdir}/aurora-fex-mesa.service
