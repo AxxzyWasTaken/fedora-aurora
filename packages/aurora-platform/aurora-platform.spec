@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 101%{?dist}
+Release: 102%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -536,6 +536,11 @@ fi
 %{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 
 %changelog
+* Mon Dec 28 2026 DjDeveloperr <hey@djdev.me> - 44-102
+- aurora-platform-core: drop MALLOC_TRIM_THRESHOLD_=65536 and
+  glibc.malloc.trim_threshold=65536 from 50-aurora-mem-8gb so glibc keeps
+  its dynamic mmap threshold (matching aurora-platform#230).
+
 * Sun Dec 27 2026 DjDeveloperr <hey@djdev.me> - 44-101
 - aurora-platform-core: add low-RAM (<= 9 GiB) memory diet defaults from
   aurora-platform#230 (2 MiB mTHP madvise + khugepaged max_ptes_none=0,
