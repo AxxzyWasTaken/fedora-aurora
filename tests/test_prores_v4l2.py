@@ -38,9 +38,9 @@ class ProResV4l2Tests(unittest.TestCase):
                 self.assertIn('grep -q "#define CONFIG_PRORES_V4L2M2M_${i} 1" config_components.h', spec)
                 self.assertIn('grep -q "#define CONFIG_MJPEG_V4L2M2M_${i} 1" config_components.h', spec)
                 self.assertIn('grep -Fxq "#define CONFIG_MJPEG_V4L2M2M_${direction} 1" config_components.h', spec)
-                # The MJPEG patches build on the output colour patch, so they come after it.
+                # The MJPEG and HEVC P010 patches build on the output colour patch, so they come after it.
                 order = re.findall(r'(?m)^Source2\d:\s+(ffmpeg-v4l2-\S+)$', spec)
-                self.assertEqual(order[-4:], ['ffmpeg-v4l2-output-color.patch', *MJPEG])
+                self.assertEqual(order[-5:], ['ffmpeg-v4l2-output-color.patch', *MJPEG, 'ffmpeg-v4l2-hevc-p010.patch'])
                 for number, patch in enumerate(MJPEG, 25):
                     self.assertIn(patch, files)
                     self.assertIn(f'< %{{SOURCE{number}}}', spec)
