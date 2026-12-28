@@ -108,7 +108,7 @@ Name:           ffmpeg
 %global pkg_name %{name}%{?pkg_suffix}
 
 Version:        8.1.4
-Release:        1%{?dist}.aurora4
+Release:        1%{?dist}.aurora5
 Summary:        A complete solution to record, convert and stream audio and video
 License:        GPL-3.0-or-later
 URL:            https://ffmpeg.org/
@@ -1051,6 +1051,9 @@ rm -rf %{buildroot}%{_datadir}
 
 
 %changelog
+* Mon Dec 28 2026 Ben Gubler <git@bgub.dev> - 8.1.4-1.aurora5
+- Clamp v4l2_buffers plane copy height to frame->height to prevent heap over-read.
+
 * Mon Dec 28 2026 Ben Gubler <git@bgub.dev> - 8.1.4-1.aurora4
 - Add 10-bit P010 input and HEVC Main 10 profile support for hevc_v4l2m2m.
 
