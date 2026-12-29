@@ -17,8 +17,8 @@ Only unlink a listener while the object it listens to still exists.
 diff --git a/src/shell-camera-monitor.c b/src/shell-camera-monitor.c
 --- a/src/shell-camera-monitor.c
 +++ b/src/shell-camera-monitor.c
-@@ -297,14 +297,17 @@
-   g_ptr_array_set_size (monitor->node_list, 0);
+@@ -724,14 +724,17 @@
+     g_hash_table_remove_all (monitor->v4l2_devices);
    g_clear_handle_id (&monitor->delayed_disable_id, g_source_remove);
  
 -  spa_hook_remove (&monitor->registry_listener);
