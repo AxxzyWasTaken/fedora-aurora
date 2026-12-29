@@ -4,7 +4,7 @@
 # fex-emu.spec (f44, FEX 2604); the sysroot, its macros and the toolchain files
 # are Fedora's. The fork's submodules are pinned as extra sources in
 # sources.json at the gitlinks of %%{commit}.
-%global commit c6ff9e8937eafe761f1866d4b26589f617b58fff
+%global commit 5e6559c6aaba71e11df2e2c3761b1c4adea4eb09
 %global shortcommit %(c=%{commit}; echo ${c:0:7})
 %global fex_describe FEX-%{version}-aurora-g%{shortcommit}
 %global steamtool %{_datadir}/steam/compatibilitytools.d/fex-aurora
@@ -19,7 +19,7 @@
 
 Name:       fex-emu
 Version:    2610
-Release: 31%{?dist}.aurora
+Release: 32%{?dist}.aurora
 Summary:    Fast usermode x86 and x86-64 emulator for ARM64
 
 # FEX itself is MIT, see below for the bundled libraries
@@ -418,6 +418,9 @@ fi
 %endif
 
 %changelog
+* Tue Dec 29 2026 Ryan Murray <ryan@aurorasilicon.org> - 2610-32.aurora
+- Bump aurora-silicon/fex to 5e6559c6aaba (aligns Update 2 across all five distros; includes #564-#570).
+
 * Mon Dec 28 2026 DjDeveloperr <hey@djdev.me> - 2610-31
 - Bump aurora-silicon/fex to c6ff9e8937ea (#333 code-cache validation + R4/R5 JIT/WinRT/DiskCache/AFP fixes).
 

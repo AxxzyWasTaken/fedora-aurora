@@ -8,9 +8,9 @@
 # Keep the checked library bytes: no strip or other rewriting.
 %global __os_install_post %{nil}
 %global upstream_version 11-9
-%global fex_commit c6ff9e8937eafe761f1866d4b26589f617b58fff
+%global fex_commit 5e6559c6aaba71e11df2e2c3761b1c4adea4eb09
 %global vkd3d_commit 603cf8703d694acced2e42b1b9c9ef204af1eabe
-%global steam_native_commit 4cdbcf763c35cee6248c98270c0b9cda4ab04f3e
+%global steam_native_commit 4d4e948f9119ecaa68b72e6b72b6597bbda318fb
 %global ntdll_patches wine-arm64-yield-spin-backoff.patch wine-win32u-message-poll-yield.patch wine-share-unaligned-image-sections.patch wine-arm64-alert-futex.patch wine-arm64-alert-adaptive-spin.patch wine-arm64-slim-syscall-dispatcher.patch wine-arm64-fast-emulation-return.patch wine-ntdll-virtual-query-seqlock.patch wine-uninterrupted-section-abort.patch wine-arm64-el0-qpc.patch ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch wine-ntdll-unwind-seqlock-cache.patch ge-proton11-9/wine-ntdll-srwlock-shared-waiters.patch ge-proton11-9/wine-ntdll-futex-queue-ttas-hash.patch ge-proton11-9/wine-ntdll-sync-cache-contention.patch
 %global ge_vkd3d_patches 0001-vkd3d-bound-present-waits-during-swapchain-drain.patch
 %global dxvk_commit 530c4915029ddec302d82b430d1e9126d8a96028
@@ -23,7 +23,7 @@
 %global proton_dir %{_datadir}/aurora-proton/%{revision}
 Name: aurora-proton
 Version: 11.9
-Release: 27%{?dist}
+Release: 28%{?dist}
 Summary: Native ARM64 Proton Wine modules, FEX Wine pair, DXVK and Borealis vkd3d-proton with verified first-launch GE preparation
 # Shipped: Wine's ntdll.so, ntdll.dll, winepulse.so, win32u.so and patches (LGPL-2.1-or-later), Aurora FEX
 # Wine DLLs and Unix libraries (MIT/Apache-2.0/BSL-1.0/BSD-3-Clause/GPL-2.0-only),
@@ -50,7 +50,7 @@ NoSource: 12
 Source13: build-fex-wine.sh
 Source14: arm64x.py
 Source16: dxvk-win32.txt
-Source100: fex-emu-c6ff9e8937eafe761f1866d4b26589f617b58fff.tar.gz
+Source100: fex-emu-5e6559c6aaba71e11df2e2c3761b1c4adea4eb09.tar.gz
 Source101: cpp-optparse-9f94388a339fcbb0bc95c17768eb786c85988f6e.tar.gz
 Source102: drm-headers-3e49836995c1dcb3df709440ad2f270b569c6a5f.tar.gz
 Source103: jemalloc-8436195ad5e1bc347d9b39743af3d29abee59f06.tar.gz
@@ -65,7 +65,7 @@ Source110: xxHash-e626a72bc2321cd320e953a0ccf1584cad60f363.tar.gz
 # stack, Cyberpunk overlap, placed texture VA/bindless cap #13 and pure-UAV
 # storage compression #10). Vulkan-Headers ee2ec5fd (Source106) is shared with FEX.
 Source200: vkd3d-proton-603cf8703d694acced2e42b1b9c9ef204af1eabe.tar.gz
-Source201: aurora-steam-native-4cdbcf763c35cee6248c98270c0b9cda4ab04f3e.tar.gz
+Source201: aurora-steam-native-4d4e948f9119ecaa68b72e6b72b6597bbda318fb.tar.gz
 Source202: SPIRV-Headers-f88a2d766840fc825af1fc065977953ba1fa4a91.tar.gz
 Source203: dxil-spirv-7ce4a2d2aae92fd4a078c10a59178bafa0668af0.tar.gz
 Source204: SPIRV-Headers-f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e.tar.gz
@@ -263,7 +263,7 @@ VKD3D_COMMIT="%{vkd3d_commit}" \
 STEAM_NATIVE_COMMIT="%{steam_native_commit}" \
 VKD3D_PATCHES="" \
 GE_VKD3D_PATCHES="%{ge_vkd3d_patches}" \
-VKD3D_INPUTS="vkd3d-proton-603cf8703d694acced2e42b1b9c9ef204af1eabe.tar.gz aurora-steam-native-4cdbcf763c35cee6248c98270c0b9cda4ab04f3e.tar.gz SPIRV-Headers-f88a2d766840fc825af1fc065977953ba1fa4a91.tar.gz dxil-spirv-7ce4a2d2aae92fd4a078c10a59178bafa0668af0.tar.gz SPIRV-Headers-f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e.tar.gz dxbc-spirv-ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e.tar.gz SPIRV-Headers-c8ad050fcb29e42a2f57d9f59e97488f465c436d.tar.gz" \
+VKD3D_INPUTS="vkd3d-proton-603cf8703d694acced2e42b1b9c9ef204af1eabe.tar.gz aurora-steam-native-4d4e948f9119ecaa68b72e6b72b6597bbda318fb.tar.gz SPIRV-Headers-f88a2d766840fc825af1fc065977953ba1fa4a91.tar.gz dxil-spirv-7ce4a2d2aae92fd4a078c10a59178bafa0668af0.tar.gz SPIRV-Headers-f6f78c717057ac7f5f3ea021f3f962aaf9d4da7e.tar.gz dxbc-spirv-ffb2ce3d07acbeebcc0599a6de97c6972a5cea4e.tar.gz SPIRV-Headers-c8ad050fcb29e42a2f57d9f59e97488f465c436d.tar.gz" \
 python3 %{SOURCE11} %{buildroot}%{proton_dir} %{SOURCE0} %{_sourcedir} arm64x.json "%{fex_commit}" "%{llvm_mingw_archive}" \
   cpp-optparse-9f94388a339fcbb0bc95c17768eb786c85988f6e.tar.gz \
   drm-headers-3e49836995c1dcb3df709440ad2f270b569c6a5f.tar.gz \
@@ -327,6 +327,9 @@ test -x proton
 %{_docdir}/%{name}/
 
 %changelog
+* Tue Dec 29 2026 Ryan Murray <ryan@aurorasilicon.org> - 11.9-28
+- Bump FEX to 5e6559c6aaba (#564-#570) and aurora-steam-native to 4d4e948f9119 (#102 X11 Proton default).
+
 * Mon Dec 28 2026 DjDeveloperr <hey@djdev.me> - 11.9-27
 - Bump FEX to c6ff9e8937ea, vkd3d-proton to 603cf8703d69 (#31-#38), DXVK to 530c4915029d (#17-#19), and aurora-steam-native to 4cdbcf763c35 (#97 GE-Proton11-9 Wine lock patches, #98).
 

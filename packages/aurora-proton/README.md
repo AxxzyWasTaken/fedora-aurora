@@ -144,10 +144,10 @@ as the binary RPMs. It holds this recipe and every file it uses
 `wine-sve-guard.patch`, `wine-pulse-cap-8ch.patch`, the vendored `e813ca57` reversal, `write-manifest.py`,
 `prepare-proton.py`) and the exact upstream inputs: Valve Wine 981e2f0b,
 GE-Proton11-9's source tag archive, Wine-Staging 6cc805ea, Vulkan-Docs v1.4.357
-`vk.xml`/`video.xml`, Aurora FEX c6ff9e89 plus its ten pinned submodules,
+`vk.xml`/`video.xml`, Aurora FEX 5e6559c6 plus its ten pinned submodules,
 `aurora-silicon/vkd3d-proton` 603cf870 with its pinned `SPIRV-Headers`, `Vulkan-Headers`,
 `dxil-spirv` and `dxbc-spirv`, Aurora DXVK 530c4915 with its headers, libdisplay-info and dxbc-spirv,
-and `aurora-steam-native` 4cdbcf76.
+and `aurora-steam-native` 4d4e948f.
 GE's binary release archive (`NoSource: 0`) and the pinned upstream
 `llvm-mingw` cross-compiler archive (`NoSource: 12`) are build-only inputs and
 are not redistributed here. `rpmbuild --rebuild` with those archives in
