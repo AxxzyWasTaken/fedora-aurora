@@ -5,7 +5,7 @@
 %global lib %{_libexecdir}/aurora-steam-native
 Name: aurora-steam-native
 Version: 0
-Release: 23.git4d4e948f%{?dist}
+Release: 24.git4d4e948f%{?dist}
 Summary: Valve's native ARM64 Steam client in a 4 KiB page process tree
 License: MIT
 URL: https://github.com/aurora-silicon/aurora-steam-native
@@ -18,6 +18,7 @@ Source5: test-play.py
 Source6: test-installer.py
 Source7: prepare-proton
 Patch0: native-proton.patch
+Patch1: disable-ten-core-topology.patch
 ExclusiveArch: aarch64
 BuildRequires: gcc make pkgconf-pkg-config binutils
 BuildRequires: pkgconfig(libavcodec) pkgconfig(libavutil) pkgconfig(libva) pkgconfig(gbm)
@@ -173,6 +174,9 @@ fi
 %{_datadir}/applications/steam.desktop
 
 %changelog
+* Tue Dec 29 2026 Ryan Murray <ryan@aurorasilicon.org> - 0-24.git4d4e948f
+- Disable the ten-core Cyberpunk 2077 topology rule (#98) until patched GameMode ships on Fedora.
+
 * Tue Dec 29 2026 Ryan Murray <ryan@aurorasilicon.org> - 0-23.git4d4e948f
 - Bump aurora-steam-native to 4d4e948f9119 (#102: keep Proton on X11 by default until Wayland pacing matches).
 
