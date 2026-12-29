@@ -123,7 +123,7 @@ class ProResV4l2Tests(unittest.TestCase):
             files = fedoralib.recipe_files(ROOT, 'gstreamer1-plugins-good', fedora)
             spec = files['gstreamer1-plugins-good.spec'].read_text()
             with self.subTest(fedora=fedora):
-                expected_release = r'2%\{\?dist\}\.aurora5' if fedora >= 45 else r'1%\{\?dist\}\.aurora5'
+                expected_release = r'2%\{\?dist\}\.aurora6' if fedora >= 45 else r'1%\{\?dist\}\.aurora6'
                 self.assertRegex(spec, rf'(?m)^Release:\s+{expected_release}$')
                 self.assertRegex(spec, r'(?m)^Patch900:\s+0001-v4l2-add-ProRes-decoder-and-encoder\.patch$')
                 self.assertRegex(spec, r'(?m)^Patch901:\s+0002-v4l2videodec-switch-to-a-supported-capture-format-be\.patch$')
@@ -136,6 +136,7 @@ class ProResV4l2Tests(unittest.TestCase):
                 self.assertRegex(spec, r'(?m)^Patch908:\s+0008-v4l2proresenc-refresh-capture-size-after-output\.patch$')
                 self.assertRegex(spec, r'(?m)^Patch909:\s+0009-v4l2-copy-ProRes-rows-out-of-the-capture-buffer-befo\.patch$')
                 self.assertRegex(spec, r'(?m)^Patch910:\s+0010-matroska-keep-prores-timing\.patch$')
+                self.assertRegex(spec, r'(?m)^Patch911:\s+0011-v4l2bufferpool-block-group-released-during-streamoff\.patch$')
                 self.assertIn('0004-v4l2videodec-register-JPEG-decoders-at-secondary-rank.patch', files)
                 self.assertIn('gst-plugins-good-p216-p416.patch', files)
                 self.assertIn('0005-matroska-preserve-ProRes-profile-tags.patch', files)
@@ -144,6 +145,7 @@ class ProResV4l2Tests(unittest.TestCase):
                 self.assertIn('0008-v4l2proresenc-refresh-capture-size-after-output.patch', files)
                 self.assertIn('0009-v4l2-copy-ProRes-rows-out-of-the-capture-buffer-befo.patch', files)
                 self.assertIn('0010-matroska-keep-prores-timing.patch', files)
+                self.assertIn('0011-v4l2bufferpool-block-group-released-during-streamoff.patch', files)
                 self.assertIn('%autosetup -p1 -n gst-plugins-good-%{version}', spec)
 
 
