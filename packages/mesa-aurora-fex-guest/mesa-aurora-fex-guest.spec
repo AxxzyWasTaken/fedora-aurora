@@ -1,8 +1,8 @@
 # aurora-builder: x86_64
 # x86_64 and i686 builds of the Aurora Mesa for x86 programs run by FEX.
-# Keep commit, Version and Release identical to packages/mesa-aurora (and to
-# sources.json): the guest driver must match the host driver and the kernel
-# UAPI it speaks. tests/test_specs.py checks this.
+# Keep commit, host_version and host_release in sync with mesa-aurora.
+# The final Release component is for guest-only packaging changes and
+# must never be part of a dependency on the host drivers.
 #
 # A host Mesa built from another recipe can be matched instead, without editing
 # this file, e.g. for Fedora's mesa.spec line:
@@ -28,7 +28,7 @@
 %global layer /usr/share/guestos/aurora-fex-mesa-layer
 Name: mesa-aurora-fex-guest
 Version: %{host_version}
-Release: %{host_release}
+Release: %{host_release}.1
 Summary: Aurora Mesa (x86_64 and i686) as the FEX guest graphics provider
 License: MIT AND GPL-2.0-or-later AND LGPL-2.1-or-later
 URL: https://github.com/aurora-silicon/mesa
@@ -47,8 +47,8 @@ Source2: 80-aurora-fex-mesa.preset
 # compilers and both driver builds use them; no i686 LLVM, clang or translator.
 BuildArch: noarch
 AutoReqProv: no
-Requires: mesa-dri-drivers = %{version}-%{release}
-Requires: mesa-vulkan-drivers = %{version}-%{release}
+Requires: mesa-dri-drivers = %{version}-%{host_release}
+Requires: mesa-vulkan-drivers = %{version}-%{host_release}
 Requires: util-linux-core
 BuildRequires: gcc gcc-c++ meson ninja-build pkgconf-pkg-config bison flex glslang libclc
 BuildRequires: python3-mako python3-pyyaml python3-packaging python3-pycparser python3-ply
@@ -252,6 +252,9 @@ fi
 %{_presetdir}/80-aurora-fex-mesa.preset
 
 %changelog
+* Wed Dec 30 2026 Ryan Murray <ryan@aurorasilicon.org> - 27.0.0-21.aurora.1
+- Ship the x86-64 ldconfig for Steam without changing the host Mesa packages.
+
 * Thu Dec 24 2026 Erik Bourget <erik@ebourget.net> - 27.0.0-21
 - Pin Mesa at 6e98bc6c8765. 64-bit x86 programs get OpenGL in Steam's
   container again; Cyberpunk 2077's launcher stopped with "Failed to create
