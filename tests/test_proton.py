@@ -699,6 +699,7 @@ class ProtonSources(unittest.TestCase):
             'wine-arm64-el0-qpc.patch',
             'ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch',
             'wine-ntdll-unwind-seqlock-cache.patch',
+            'wine-ntdll-host-page-decommit.patch',
         ])
         self.assertEqual(macros['dxvk_commit'], pin['extra_sources']['dxvk']['commit'])
         self.assertEqual(macros['dxvk_patches'].split(), ['event-query-routing', 'storage-oom'])
@@ -715,3 +716,33 @@ class ProtonSources(unittest.TestCase):
         install = spec[spec.index('%install'):spec.index('%check')]
         self.assertNotIn('tar ', install)
         self.assertIn('License: LGPL-2.1-or-later AND MIT', spec)
+
+    def test_host_page_decommit_patch_is_wired_and_recorded(self):
+        pkg = ROOT / 'packages/aurora-proton'
+        patch_name = 'wine-ntdll-host-page-decommit.patch'
+        patch = (pkg / patch_name).read_text()
+        self.assertIn('License: LGPL-2.1-or-later', patch)
+        self.assertIn('--- a/dlls/ntdll/unix/virtual.c\n+++ b/dlls/ntdll/unix/virtual.c\n', patch)
+        for token in (
+            'static BOOL clear_private_pages(',
+            'static BOOL scan_partial_host_page(',
+            'static BOOL needs_kernel_clear(',
+            'static NTSTATUS decommit_partial_host_page(',
+            'open( "/proc/self/mem", O_WRONLY | O_CLOEXEC )',
+            'if (ret == -1 && errno == EINTR) continue;',
+            'if (!ret) errno = EIO;',
+            'host_end = host_start + ROUND_SIZE( 0, view->size, host_page_mask );',
+            'if (host_start < host_end) madvise( host_start, host_end - host_start, MADV_DONTNEED );',
+        ):
+            self.assertIn(token, patch)
+
+        spec = (pkg / 'aurora-proton.spec').read_text()
+        self.assertRegex(spec, rf'(?m)^Patch2:\s+{re.escape(patch_name)}$')
+        prep = spec[spec.index('%prep'):spec.index('%build')]
+        install = spec[spec.index('%install'):spec.index('%check')]
+        self.assertIn(f'install -Dm644 %{{PATCH2}} aurora-steam-native/proton/{patch_name}', prep)
+        self.assertIn(f'install -Dm644 %{{PATCH2}} %{{buildroot}}%{{_docdir}}/%{{name}}/{patch_name}', install)
+
+        manifest_writer = (pkg / 'write-manifest.py').read_text()
+        self.assertIn(f"'proton/{patch_name}': 'aurora-silicon/aurora-steam-native@cf037011dc383250fe652b4ce5c2fecb5627752c'", manifest_writer)
+        self.assertIn(f"'{patch_name}'", manifest_writer)

@@ -13,7 +13,7 @@
 %global steam_native_commit 2d597774ebbc07173ffeb28d6cefa33bab3654f1
 %global ge_ntdll_commit 44e93652cd067c9ba32f9c7c5479eaf88146ebf5
 %global ge_ntdll_patches wine-arm64-slim-syscall-dispatcher.patch ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch
-%global ntdll_patches wine-arm64-yield-spin-backoff.patch wine-arm64-alert-futex.patch wine-arm64-alert-adaptive-spin.patch wine-arm64-slim-syscall-dispatcher.patch wine-ntdll-virtual-query-seqlock.patch wine-uninterrupted-section-abort.patch wine-arm64-el0-qpc.patch ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch wine-ntdll-unwind-seqlock-cache.patch
+%global ntdll_patches wine-arm64-yield-spin-backoff.patch wine-arm64-alert-futex.patch wine-arm64-alert-adaptive-spin.patch wine-arm64-slim-syscall-dispatcher.patch wine-ntdll-virtual-query-seqlock.patch wine-uninterrupted-section-abort.patch wine-arm64-el0-qpc.patch ge-proton11-9/wine-arm64-futex-queue-fast-wake.patch wine-ntdll-unwind-seqlock-cache.patch wine-ntdll-host-page-decommit.patch
 %global vkd3d_patches borealis-queues mutable-null-types borealis-pass-continuations skip-wbi-markers desc-gather direct-fence-wait fence-worker-skip-observed-wait latency-critical-threads borealis-device-local-suballoc borealis-ssbo-32bit-bab borealis-push-cbv borealis-pass-continuation-subsets borealis-hoist-static-cbv borealis-copy-desc-vtables query-reset-hoist-readonly borealis-general-depth-stencil borealis-readback-transfer-dst rov-sample-interlock
 %global ge_vkd3d_patches 0001-vkd3d-bound-present-waits-during-swapchain-drain.patch
 %global dxvk_commit 71ec7b5be6c517db39bcca4d38f38a63f6ddbc56
@@ -26,7 +26,7 @@
 %global proton_dir %{_datadir}/aurora-proton/%{revision}
 Name: aurora-proton
 Version: 11.9
-Release: 19%{?dist}
+Release: 20%{?dist}
 Summary: Native ARM64 Proton Wine modules, FEX Wine pair, DXVK and Borealis vkd3d-proton with verified first-launch GE preparation
 # Shipped: Wine's ntdll.so, ntdll.dll, winepulse.so, win32u.so and patches (LGPL-2.1-or-later), Aurora FEX
 # Wine DLLs and Unix libraries (MIT/Apache-2.0/BSL-1.0/BSD-3-Clause/GPL-2.0-only),
@@ -83,6 +83,7 @@ Source303: libdisplay-info-275e6459c7ab1ddd4b125f28d0440716e4888078.tar.gz
 Source304: dxbc-spirv-ecb8308fe03fcad695a6ebdacbef6e7f61e77484.tar.gz
 Patch0: wine-sve-guard.patch
 Patch1: wine-pulse-cap-8ch.patch
+Patch2: wine-ntdll-host-page-decommit.patch
 ExclusiveArch: aarch64
 # verify-proton.py proves the packaged libraries need nothing beyond GE's originals.
 AutoReqProv: no
@@ -170,6 +171,7 @@ for p in %{ge_ntdll_patches} ge-proton11-9/verify-ntdll.py; do
   tar -xzf %{SOURCE15} -C aurora-steam-native --strip-components=1 \
     "aurora-steam-native-%{ge_ntdll_commit}/proton/$p"
 done
+install -Dm644 %{PATCH2} aurora-steam-native/proton/wine-ntdll-host-page-decommit.patch
 for p in %{vkd3d_patches}; do
   patch -d aurora-vkd3d-src -Np1 -F0 --no-backup-if-mismatch \
     < "aurora-steam-native/proton/vkd3d-$p.patch"
@@ -293,6 +295,7 @@ install -Dm644 aurora-dxvk-src/subprojects/libdisplay-info/LICENSE %{buildroot}%
 install -Dm644 %{SOURCE10} %{buildroot}%{_docdir}/%{name}/README.md
 install -Dm644 %{PATCH0} %{buildroot}%{_docdir}/%{name}/wine-sve-guard.patch
 install -Dm644 %{PATCH1} %{buildroot}%{_docdir}/%{name}/wine-pulse-cap-8ch.patch
+install -Dm644 %{PATCH2} %{buildroot}%{_docdir}/%{name}/wine-ntdll-host-page-decommit.patch
 install -Dm644 aurora-steam-native/proton/wine-win32u-vulkan-vr-ext-null-guard.patch %{buildroot}%{_docdir}/%{name}/wine-win32u-vulkan-vr-ext-null-guard.patch
 
 %check
@@ -325,6 +328,13 @@ test -x proton
 %{_docdir}/%{name}/
 
 %changelog
+* Wed Dec 30 2026 Zeknes <zeknes@163.com> - 11.9-20
+- Backport aurora-silicon/aurora-steam-native#104 (cf037011dc38,
+  wine-ntdll-host-page-decommit.patch) to zero partially decommitted 4 KiB
+  sub-pages inside 16 KiB host pages, round whole-view decommit sizes to
+  host pages, and clamp MEM_RESET madvise(MADV_DONTNEED) to interior whole
+  host pages (fixes fedora-aurora#1259).
+
 * Thu Dec 24 2026 DjDeveloperr <hey@djdev.me> - 11.9-19
 - Keep the sleeps after busy ARM64 NtYieldExecution calls short, for shorter
   frame spikes in games, with Steam Native 2d597774eb.

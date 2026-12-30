@@ -98,8 +98,11 @@ manifest = {
         'repository': 'https://github.com/aurora-silicon/aurora-steam-native',
         'commit': os.environ['STEAM_NATIVE_COMMIT'],
         'commit_overrides': {
-            'proton/' + name: os.environ['GE_NTDLL_COMMIT']
-            for name in os.environ['GE_NTDLL_PATCHES'].split()
+            **{
+                'proton/' + name: os.environ['GE_NTDLL_COMMIT']
+                for name in os.environ['GE_NTDLL_PATCHES'].split()
+            },
+            'proton/wine-ntdll-host-page-decommit.patch': 'aurora-silicon/aurora-steam-native@cf037011dc383250fe652b4ce5c2fecb5627752c',
         },
         'order': ['proton/' + name for name in os.environ['NTDLL_PATCHES'].split()],
     },
@@ -119,6 +122,7 @@ inputs = [
     'vk.xml',
     'video.xml',
     'wine-pulse-cap-8ch.patch',
+    'wine-ntdll-host-page-decommit.patch',
     llvm_mingw_archive,
     f'fex-emu-{fex_commit}.tar.gz',
     f"aurora-steam-native-{os.environ['GE_NTDLL_COMMIT']}.tar.gz",

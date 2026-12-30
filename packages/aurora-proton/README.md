@@ -13,7 +13,8 @@ release (for example `Aurora-Proton11-9-12.fc44`).
 
 Both halves of ntdll use the same prepared Wine tree. The Unix patches
 back off sustained explicit yields and cover alert futexes, adaptive spin,
-syscall dispatch, virtual queries and aborted uninterrupted sections. The PE
+syscall dispatch, virtual queries, aborted uninterrupted sections and
+16 KiB host-page partial decommit / `MEM_RESET` bounds. The PE
 patches add EL0 counter reads, GE-Proton11-9 fast wakeups and unwind caching.
 GE already uses the same `0xcd0` exception frame on ARM64EC and x64.
 The manifest records the patch order and both replacement hashes.
@@ -39,9 +40,11 @@ aligned to the host `fex-emu` pin, and `vkd3d-proton` plus its pinned
 `aurora-steam-native` patch tree. `build-ntdll.sh` reproduces GE's own Wine
 patch preparation before applying `wine-sve-guard.patch`,
 `wine-pulse-cap-8ch.patch`, `proton/wine-win32u-vulkan-vr-ext-null-guard.patch` and
-the nine ntdll patches. The GE-Proton11-9 dispatcher and fast-wake ports
-and the ARM64X verifier come from Steam Native `44e93652cd`. The manifest
-records the two patch commit overrides and hashes both source archives.
+the ten ntdll patches. The GE-Proton11-9 dispatcher and fast-wake ports
+and the ARM64X verifier come from Steam Native `44e93652cd`, and
+`wine-ntdll-host-page-decommit.patch` is backported from Steam Native
+`cf037011dc38`. The manifest records all patch commit overrides and hashes both
+source archives and vendored patches.
 
 `build-fex-wine.sh` builds the Unix FEX libraries with `MinSizeRel`
 (preserving GE's `GLIBCXX` floor) and both ARM64EC/WOW64 PE DLLs from source.
@@ -136,7 +139,8 @@ dxbc-spirv (MIT). Their complete corresponding source is the
 build produces and `publish.yml` uploads as an asset of the same GitHub release
 as the binary RPMs. It holds this recipe and every file it uses
 (`build-ntdll.sh`, `build-fex-wine.sh`, `verify-proton.py`, `arm64x.py`,
-`wine-sve-guard.patch`, `wine-pulse-cap-8ch.patch`, the vendored `e813ca57` reversal, `write-manifest.py`,
+`wine-sve-guard.patch`, `wine-pulse-cap-8ch.patch`, `wine-ntdll-host-page-decommit.patch`,
+the vendored `e813ca57` reversal, `write-manifest.py`,
 `prepare-proton.py`) and the exact upstream inputs: Valve Wine 981e2f0b,
 GE-Proton11-9's source tag archive, Wine-Staging 6cc805ea, Vulkan-Docs v1.4.357
 `vk.xml`/`video.xml`, Aurora FEX aa9bc3c5 plus its ten pinned submodules,
