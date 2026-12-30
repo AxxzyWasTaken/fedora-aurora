@@ -2103,6 +2103,12 @@ class SpecTests(unittest.TestCase):
         self.assertIn('make -C remote-play install DESTDIR=%{buildroot} libexecdir=%{lib}/libexec', spec)
         self.assertIn('make -C remote-play check', spec.split('%check\n', 1)[1])
 
+    def test_steam_requires_guest_on_aurora_mesa(self):
+        spec = (ROOT / 'packages/aurora-steam-native/aurora-steam-native.spec').read_text()
+        main = spec.split('%package', 1)[0]
+        self.assertRegex(main, r'(?m)^Requires:\s+\(mesa-aurora-fex-guest if mesa-aurora-dri-drivers\)$')
+        self.assertNotRegex(main, r'(?m)^(?:Requires|Recommends):\s+mesa-aurora-fex-guest\b')
+
     def test_steam_is_the_native_arm64_launcher(self):
         d = ROOT / 'packages' / 'aurora-steam-native'
         spec = (d / 'aurora-steam-native.spec').read_text()

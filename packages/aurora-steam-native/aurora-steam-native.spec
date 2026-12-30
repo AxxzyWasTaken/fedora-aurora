@@ -5,7 +5,7 @@
 %global lib %{_libexecdir}/aurora-steam-native
 Name: aurora-steam-native
 Version: 0
-Release: 24.git4d4e948f%{?dist}
+Release: 25.git4d4e948f%{?dist}
 Summary: Valve's native ARM64 Steam client in a 4 KiB page process tree
 License: MIT
 URL: https://github.com/aurora-silicon/aurora-steam-native
@@ -48,7 +48,9 @@ Requires: util-linux-core
 # x86 Linux titles run through FEX; their GPU driver is the guest Mesa.
 Requires: fex-emu
 Recommends: fex-emu-thunks
-Recommends: mesa-aurora-fex-guest
+# DNF skips previously unmet recommendations on upgrade. Steam needs the
+# guest driver for native x86 games when the host uses Aurora Mesa.
+Requires: (mesa-aurora-fex-guest if mesa-aurora-dri-drivers)
 Recommends: mesa-vulkan-drivers
 # Aurora Play
 Recommends: mangohud
@@ -174,6 +176,9 @@ fi
 %{_datadir}/applications/steam.desktop
 
 %changelog
+* Wed Dec 30 2026 Ryan Murray <ryan@aurorasilicon.org> - 0-25.git4d4e948f
+- Install the FEX guest driver on Steam upgrades with Aurora Mesa.
+
 * Tue Dec 29 2026 Ryan Murray <ryan@aurorasilicon.org> - 0-24.git4d4e948f
 - Disable the ten-core Cyberpunk 2077 topology rule (#98) until patched GameMode ships on Fedora.
 
