@@ -18,8 +18,15 @@ configure = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(configure)
 
 
-# Fedora Asahi's config.sh enables its first-boot units like this.
-UPSTREAM_UNITS = """
+# Fedora Asahi's config.sh enables initial-setup on Minimal and its first-boot units like this.
+UPSTREAM_INITIAL_SETUP = """if [[ "$kiwi_profiles" != *"GNOME"* ]] && [[ "$kiwi_profiles" != *"KDE"* ]]; then
+	## Enable initial-setup
+	systemctl enable initial-setup.service
+	## Enable reconfig mode
+	touch /etc/reconfigSys
+fi
+"""
+UPSTREAM_UNITS = UPSTREAM_INITIAL_SETUP + """
 ## Enable swap setup on firstboot
 systemctl enable asahi-setup-swap-firstboot.service
 
@@ -72,9 +79,14 @@ class ConfigureTests(unittest.TestCase):
             "{ print $0 }' /etc/fstab\n")
         for name, arguments in (("workstation", "rhgb quiet"), ("minimal", "")):
             profiles = '<profiles><profile name="Minimal"/></profiles>' if name == "minimal" else ""
+            pkgs = (
+                '<packages type="image" patternType="plusRecommended" profiles="Minimal">'
+                '<package name="fedora-release"/><package name="initial-setup"/></packages>'
+                if name == "minimal" else ""
+            )
             (cls.source / f"platforms/{name}.xml").write_text(
                 f'<image>{profiles}<preferences><type image="oem" kernelcmdline="{arguments}" '
-                'rootfs_label="fedora"/></preferences></image>')
+                f'rootfs_label="fedora"/></preferences>{pkgs}</image>')
         for name in ("config.sh", "post_bootstrap.sh", "pre_disk_sync.sh"):
             (cls.source / name).write_text("#!/bin/bash\nset -euo pipefail\n# kernel-16k-core\n" + UPSTREAM_UNITS + "exit 0\n")
         (cls.source / "COPYING").write_text("upstream license fixture\n")
@@ -759,15 +771,19 @@ class ConfigureTests(unittest.TestCase):
         receipt = self.prepare(out, profile="fedora-minimal",
                                lock={**self.lock, "fedora_release": "45"})
         tree = ET.parse(out / "platforms/minimal.xml").getroot()
+        requested = {node.get("name") for node in tree.iter("package")}
+        self.assertNotIn("initial-setup", requested)
         ignored = {node.get("name") for group in tree.iter("packages")
                    if group.get("profiles") == "Minimal" for node in group.iter("ignore")}
-        self.assertTrue({"kmscon", "kmscon-freetype", "kmscon-pango", "kmscon-gl"} <= ignored)
+        self.assertTrue({"initial-setup", "kmscon", "kmscon-freetype", "kmscon-pango", "kmscon-gl"} <= ignored)
         self.assertEqual(receipt["excluded_packages"]["platforms/minimal.xml"],
                          configure.EXCLUDED["platforms/minimal.xml"][1])
         preset = (out / preset_rel).read_text()
         self.assertIn("disable kmsconvt@.service\n", preset)
         self.assertIn("enable getty@.service\n", preset)
         script = (out / "config.sh").read_text()
+        self.assertNotIn("systemctl enable initial-setup.service", script)
+        self.assertNotIn("touch /etc/reconfigSys", script)
         self.assertLess(script.index("\nsystemctl preset-all\n"),
                         script.index("Minimal images must not ship kmscon"))
 
@@ -823,11 +839,25 @@ class ConfigureTests(unittest.TestCase):
         result = run("enabled")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("must not ship kmscon", result.stderr)
+        kmscon_unit.unlink()
+
+        # Shipped initial-setup.service or /etc/reconfigSys fails.
+        reconfig = image / "etc/reconfigSys"
+        reconfig.parent.mkdir(parents=True, exist_ok=True)
+        reconfig.touch()
+        result = run("enabled")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("initial-setup", result.stderr)
+        reconfig.unlink()
 
     def test_rejects_changed_upstream_units_and_desktop_profiles(self):
         def drop_units(source):
             path = source / "config.sh"
             path.write_text(path.read_text().replace(UPSTREAM_UNITS, ""))
+
+        def drop_initial_setup(source):
+            path = source / "config.sh"
+            path.write_text(path.read_text().replace(UPSTREAM_INITIAL_SETUP, ""))
 
         def rename_profile(source):
             path = source / "components/desktop-environments.xml"

@@ -107,11 +107,12 @@ EXCLUDED = {
         "imsettings", "imsettings-libs", "imsettings-gsettings", "imsettings-plasma",
         "im-chooser", "im-chooser-common",
     ]),
-    # Fedora 45 defaults to kmscon on VTs, which leaves some panels (e.g. J604)
-    # black from the login prompt onward while login still runs invisibly.
-    # Keep Fedora Minimal on the kernel console (getty) until kmscon is fixed.
+    # Fedora 45 defaults to kmscon on VTs, which leaves some panels (e.g. J604,
+    # J700) black from the login prompt onward while login still runs invisibly.
+    # Upstream Minimal also requests initial-setup, which requires kmscon >= 10.0.1
+    # and is superseded by aurora-firstboot. Keep Fedora Minimal on getty.
     "platforms/minimal.xml": ("Minimal", [
-        "kmscon", "kmscon-freetype", "kmscon-pango", "kmscon-gl",
+        "initial-setup", "kmscon", "kmscon-freetype", "kmscon-pango", "kmscon-gl",
     ]),
 }
 MINIMAL_GETTY_PRESET = """# Keep Fedora Minimal on getty until kmscon works across all Macs.
@@ -134,6 +135,7 @@ REPLACED = {
     "linux-firmware-vendor", "update-m1n1",
     "alsa-ucm-asahi", "mesa-dri-drivers", "mesa-vulkan-drivers", "mesa-va-drivers",
     "fedora-release", "fedora-release-workstation", "fedora-release-kde",
+    "initial-setup",
 }
 
 
@@ -360,6 +362,16 @@ exit 0
         r"(?m)(?:^##.*\n)*^systemctl enable asahi-(?:setup-swap|extras)-firstboot\.service\n", "", text)
     if enabled != 2:
         raise ValueError("upstream first-boot units changed; review the integration")
+    # Aurora's own first-boot handles Minimal owner setup and disk encryption;
+    # upstream initial-setup requires kmscon >= 10.0.1 and finalize-image disables it anyway.
+    text, initial_setup = re.subn(
+        r'(?m)^if \[\[ "\$kiwi_profiles" != \*"GNOME"\* \]\] && \[\[ "\$kiwi_profiles" != \*"KDE"\* \]\]; then\n'
+        r'(?:^[ \t]*##.*\n|^[ \t]*systemctl enable initial-setup\.service\n|^[ \t]*touch /etc/reconfigSys\n)+^fi\n',
+        "",
+        text,
+    )
+    if initial_setup != 1:
+        raise ValueError("upstream initial-setup handling changed; review the integration")
     if text.count("\nexit 0\n") != 1:
         raise ValueError("upstream image configuration exit changed; review the integration")
     # Check the RPM's preset result inside the assembled image. A build must
@@ -497,6 +509,10 @@ exit 0
 # 90-default.preset before systemctl preset-all above.
 if [[ -e /usr/lib/systemd/system/kmsconvt@.service ]]; then
     echo 'Minimal images must not ship kmscon' >&2
+    exit 1
+fi
+if [[ -e /usr/lib/systemd/system/initial-setup.service || -e /etc/reconfigSys ]]; then
+    echo 'Minimal images must not ship or enable initial-setup' >&2
     exit 1
 fi
 if [[ "$(systemctl is-enabled getty@tty1.service || true)" != enabled ]]; then
