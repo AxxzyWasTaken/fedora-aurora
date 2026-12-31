@@ -856,8 +856,7 @@ class SpecTests(unittest.TestCase):
             expand = lambda value: re.sub(r'%\{(\w+)\}', lambda m: macros.get(m.group(1), m.group(0)), value)
             return commit, expand(version), expand(release), text
         host, guest = fields('mesa-aurora'), fields('mesa-aurora-fex-guest')
-        self.assertEqual(host[:2], guest[:2])
-        self.assertEqual(host[2] + '.1', guest[2])
+        self.assertEqual(host[:3], guest[:3])
         sources = json.loads((ROOT / 'sources.json').read_text())
         self.assertEqual(sources['mesa-aurora-fex-guest'], sources['mesa-aurora'])
         self.assertEqual(sources['mesa-aurora']['commit'], host[0])
@@ -950,7 +949,7 @@ class SpecTests(unittest.TestCase):
             self.assertIn('%global commit ' + pin['commit'], text)
             self.assertIn('%global host_release ' + release + '%{?dist}.aurora', text)
         guest = fedoralib.recipe_files(ROOT, 'mesa-aurora-fex-guest', 45)['mesa-aurora-fex-guest.spec'].read_text()
-        self.assertIn('Release: %{host_release}.1', guest.splitlines())
+        self.assertIn('Release: %{host_release}', guest.splitlines())
         self.assertIn('Requires: mesa-dri-drivers = %{epoch}:%{version}-%{host_release}', guest)
         self.assertIn('Requires: mesa-vulkan-drivers = %{epoch}:%{version}-%{host_release}', guest)
 
