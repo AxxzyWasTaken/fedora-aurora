@@ -1299,6 +1299,9 @@ class SpecTests(unittest.TestCase):
             self.assertNotIn(name, pins)
         audio = (ROOT / 'packages/aurora-audio/aurora-audio.spec').read_text()
         self.assertRegex(audio, r'(?m)^Requires: speakerguardd-v2 >= 1\.0\.0~alpha\.2-0\.63 aurora-speaker-upgrade$')
+        self.assertRegex(spec, r'(?m)^Conflicts: aurora-speaker-upgrade < 0\.1-0\.63$')
+        upgrade = (ROOT / 'packages/aurora-speaker-upgrade/aurora-speaker-upgrade.spec').read_text()
+        self.assertRegex(upgrade, r'(?m)^Requires: speakerguardd-v2 >= 1\.0\.0~alpha\.2-0\.97$')
         # Targeted: only the Aurora builds this repository shipped (never stock
         # Fedora 2.0.1-1.fc*), so a speakersafetyd a user installs and selects
         # later installs cleanly and is not removed by the next upgrade.
@@ -1344,7 +1347,7 @@ class SpecTests(unittest.TestCase):
         self.assertIn('%{_mandir}/man8/aurora-speaker-stack.8*', audio)
         self.assertIn('aurora-speaker-stack migrate --on-upgrade', audio)
         upgrade = (ROOT / 'packages/aurora-speaker-upgrade/aurora-speaker-upgrade.spec').read_text()
-        self.assertRegex(upgrade, r'(?m)^Requires: speakerguardd-v2 >= 1\.0\.0~alpha\.2-0\.96$')
+        self.assertRegex(upgrade, r'(?m)^Requires: speakerguardd-v2 >= 1\.0\.0~alpha\.2-0\.97$')
         self.assertIn('%{_presetdir}/50-aurora-speaker-upgrade.preset', upgrade)
         preset = (ROOT / 'packages/aurora-speaker-upgrade/50-aurora-speaker-upgrade.preset').read_text()
         self.assertRegex(preset, r'(?m)^enable aurora-speaker-upgrade\.service$')
@@ -2127,6 +2130,12 @@ class SpecTests(unittest.TestCase):
         self.assertIn('make -C remote-play install DESTDIR=%{buildroot} libexecdir=%{lib}/libexec', spec)
         self.assertIn('make -C remote-play check', spec.split('%check\n', 1)[1])
 
+    def test_steam_requires_guest_on_aurora_mesa(self):
+        spec = (ROOT / 'packages/aurora-steam-native/aurora-steam-native.spec').read_text()
+        main = spec.split('%package', 1)[0]
+        self.assertRegex(main, r'(?m)^Requires:\s+\(mesa-aurora-fex-guest if mesa-aurora-dri-drivers\)$')
+        self.assertNotRegex(main, r'(?m)^(?:Requires|Recommends):\s+mesa-aurora-fex-guest\b')
+
     def test_steam_is_the_native_arm64_launcher(self):
         d = ROOT / 'packages' / 'aurora-steam-native'
         spec = (d / 'aurora-steam-native.spec').read_text()
@@ -2145,8 +2154,17 @@ class SpecTests(unittest.TestCase):
             self.assertIn(f'%{{_bindir}}/{tool}\n', main_files)
         self.assertIn('install -Dm755 libexec/aurora-core-pinner %{buildroot}%{lib}/libexec/aurora-core-pinner\n', spec)
         check_section = spec.split('%check\n', 1)[1].split('%files\n', 1)[0]
-        for test_script in ('tests/test-aurora-core-pinner.py', 'tests/test-aurora-fex-vk.py'):
+        for test_script in ('tests/test-aurora-core-pinner.py', 'tests/test-aurora-fex-vk.py', 'tests/test-cpu-topology.py'):
             self.assertIn(test_script, check_section)
+        # Until Fedora ships patched GameMode, keep Cyberpunk 2077 on the
+        # pre-#98 six-core cluster rule so stock GameMode does not squeeze
+        # ten workers onto six cores on M5 Pro/Max laptops.
+        self.assertRegex(spec, r'(?m)^Patch1: disable-ten-core-topology\.patch$')
+        self.assertIn('%autosetup -p1 -n aurora-steam-native-%{commit}', spec)
+        patch = (d / 'disable-ten-core-topology.patch').read_text()
+        self.assertIn('Signed-off-by: ', patch)
+        self.assertIn('-SHARED_CPUS = 10\n', patch)
+        self.assertIn('+        self.check("6:0,1,2,3,4,5", M5_MAX)\n', patch)
         wrapper = (d / 'steam').read_text()
         self.assertIn('userpages=${AURORA_USERPAGES_LAUNCHER:-@USERPAGES@}\nexport AURORA_USERPAGES_LAUNCHER=$userpages\n', wrapper)
         self.assertIn('"$userpages" 4k true', wrapper)
