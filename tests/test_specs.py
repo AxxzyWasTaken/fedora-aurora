@@ -856,14 +856,15 @@ class SpecTests(unittest.TestCase):
             expand = lambda value: re.sub(r'%\{(\w+)\}', lambda m: macros.get(m.group(1), m.group(0)), value)
             return commit, expand(version), expand(release), text
         host, guest = fields('mesa-aurora'), fields('mesa-aurora-fex-guest')
-        self.assertEqual(host[:3], guest[:3])
+        self.assertEqual(host[:2], guest[:2])
+        self.assertEqual(host[2] + '.1', guest[2])
         sources = json.loads((ROOT / 'sources.json').read_text())
         self.assertEqual(sources['mesa-aurora-fex-guest'], sources['mesa-aurora'])
         self.assertEqual(sources['mesa-aurora']['commit'], host[0])
         self.assertIn('BuildArch: noarch', guest[3])
         self.assertIn('# aurora-builder: x86_64', guest[3].splitlines())
-        self.assertIn('Requires: mesa-dri-drivers = %{version}-%{release}', guest[3])
-        self.assertIn('Requires: mesa-vulkan-drivers = %{version}-%{release}', guest[3])
+        self.assertIn('Requires: mesa-dri-drivers = %{version}-%{host_release}', guest[3])
+        self.assertIn('Requires: mesa-vulkan-drivers = %{version}-%{host_release}', guest[3])
     def test_fex_guest_layer_ships_the_expat_its_drivers_link(self):
         # Fedora 45's x86 drivers need LIBEXPAT_2.9.0; the stock FEX image has 2.8.0.
         for spec in (ROOT / 'packages/mesa-aurora-fex-guest').glob('**/mesa-aurora-fex-guest.spec'):
@@ -949,8 +950,9 @@ class SpecTests(unittest.TestCase):
             self.assertIn('%global commit ' + pin['commit'], text)
             self.assertIn('%global host_release ' + release + '%{?dist}.aurora', text)
         guest = fedoralib.recipe_files(ROOT, 'mesa-aurora-fex-guest', 45)['mesa-aurora-fex-guest.spec'].read_text()
-        self.assertIn('Requires: mesa-dri-drivers = %{epoch}:%{version}-%{release}', guest)
-        self.assertIn('Requires: mesa-vulkan-drivers = %{epoch}:%{version}-%{release}', guest)
+        self.assertIn('Release: %{host_release}.1', guest.splitlines())
+        self.assertIn('Requires: mesa-dri-drivers = %{epoch}:%{version}-%{host_release}', guest)
+        self.assertIn('Requires: mesa-vulkan-drivers = %{epoch}:%{version}-%{host_release}', guest)
 
     def test_mesa_disables_amd_llvm_with_empty_option_list(self):
         # Mesa 27 forwards the old boolean to an array, where "false" is invalid.
@@ -2005,7 +2007,7 @@ class SpecTests(unittest.TestCase):
         self.assertRegex(main, r'(?m)^Recommends:\s+\(mesa-aurora-fex-guest if mesa-aurora-dri-drivers\)$')
         self.assertNotRegex(main, r'(?m)^Requires:.*mesa-aurora-fex-guest')
         guest = (ROOT / 'packages/mesa-aurora-fex-guest/mesa-aurora-fex-guest.spec').read_text()
-        self.assertRegex(guest, r'(?m)^Requires: mesa-dri-drivers = %\{version\}-%\{release\}$')
+        self.assertRegex(guest, r'(?m)^Requires: mesa-dri-drivers = %\{version\}-%\{host_release\}$')
         host = (ROOT / 'packages/mesa-aurora/mesa-aurora.spec').read_text()
         self.assertRegex(host, r'(?m)^%package -n mesa-aurora-dri-drivers$')
         self.assertRegex(main, r'(?m)^Requires:\s+util-linux-core$')
