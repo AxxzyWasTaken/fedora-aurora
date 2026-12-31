@@ -107,7 +107,19 @@ EXCLUDED = {
         "imsettings", "imsettings-libs", "imsettings-gsettings", "imsettings-plasma",
         "im-chooser", "im-chooser-common",
     ]),
+    # Fedora 45 defaults to kmscon on VTs, which leaves some panels (e.g. J604)
+    # black from the login prompt onward while login still runs invisibly.
+    # Keep Fedora Minimal on the kernel console (getty) until kmscon is fixed.
+    "platforms/minimal.xml": ("Minimal", [
+        "kmscon", "kmscon-freetype", "kmscon-pango", "kmscon-gl",
+    ]),
 }
+MINIMAL_GETTY_PRESET = """# Keep Fedora Minimal on getty until kmscon works across all Macs.
+# Sorts before Fedora 45's 90-default.preset, which enables kmsconvt@.service
+# and disables getty@.service.
+disable kmsconvt@.service
+enable getty@.service
+"""
 # Quiet by default: the splash (desktops) or a clean console, with failures
 # still reported. systemd shows status only when a unit fails or stalls.
 QUIET_BOOT = ["quiet", "loglevel=3", "rd.udev.log_level=3", "systemd.show_status=auto"]
@@ -334,6 +346,10 @@ exit 0
     repo_dir = destination / "root/etc/yum.repos.d"
     repo_dir.mkdir(parents=True, exist_ok=True)
     (repo_dir / "aurora.repo").write_text(repo_text)
+    if profile == "fedora-minimal":
+        preset_dir = destination / "root/usr/lib/systemd/system-preset"
+        preset_dir.mkdir(parents=True, exist_ok=True)
+        (preset_dir / "80-aurora-minimal-getty.preset").write_text(MINIMAL_GETTY_PRESET)
     config = destination / "config.sh"
     text = config.read_text()
     if "kernel-16k-core" not in text:
@@ -478,6 +494,26 @@ exit 0
 '''
     checks = checks.replace("@DEFAULT_TARGET@", DEFAULT_TARGETS[profile])
     text = text.replace("\nexit 0\n", checks.replace("@SIGNING_FINGERPRINT@", fingerprint))
+    if profile == "fedora-minimal":
+        text = text.replace("\nexit 0\n", """
+# Fedora Minimal uses getty on tty1 and dynamically spawned VTs (autovt@),
+# not kmscon. 80-aurora-minimal-getty.preset overrides Fedora 45's
+# 90-default.preset before systemctl preset-all above.
+if [[ -e /usr/lib/systemd/system/kmsconvt@.service ]]; then
+    echo 'Minimal images must not ship kmscon' >&2
+    exit 1
+fi
+if [[ "$(systemctl is-enabled getty@tty1.service || true)" != enabled ]]; then
+    echo 'Minimal images must enable getty@tty1.service' >&2
+    exit 1
+fi
+if [[ "$(basename "$(readlink /etc/systemd/system/autovt@.service || true)")" != getty@.service ]]; then
+    echo 'Minimal images must point autovt@.service at getty@.service' >&2
+    exit 1
+fi
+
+exit 0
+""")
     if build_repository is not None:
         # aurora-repos can install its own copy of the repo file during bootstrap.
         text = text.replace("\nexit 0\n", f"""
