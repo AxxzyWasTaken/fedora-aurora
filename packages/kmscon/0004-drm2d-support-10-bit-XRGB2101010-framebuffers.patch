@@ -1,4 +1,4 @@
-From 60a11e4b482a49d7a0f0de6cf7e8b9f3d90ffa44 Mon Sep 17 00:00:00 2001
+From 4ef63a1d878c94ec7f6da24c8927c8a75275038b Mon Sep 17 00:00:00 2001
 From: Ryan Murray <ryan@aurorasilicon.org>
 Date: Thu, 31 Dec 2026 12:24:54 +1100
 Subject: [PATCH] drm2d: support 10-bit XRGB2101010 framebuffers
@@ -18,11 +18,11 @@ tests covering format selection and 10-bit pixel packing/rendering.
 Signed-off-by: Ryan Murray <ryan@aurorasilicon.org>
 ---
  src/video/drm2d_internal.h |  3 ++
- src/video/drm2d_render.c   | 39 +++++++++++++---
- src/video/drm2d_video.c    | 46 +++++++++++++++----
- tests/meson.build          | 16 +++++++
- tests/test_drm2d_format.c  | 93 ++++++++++++++++++++++++++++++++++++++
- 5 files changed, 180 insertions(+), 17 deletions(-)
+ src/video/drm2d_render.c   | 39 ++++++++++++---
+ src/video/drm2d_video.c    | 46 ++++++++++++++----
+ tests/meson.build          | 16 ++++++
+ tests/test_drm2d_format.c  | 99 ++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 186 insertions(+), 17 deletions(-)
  create mode 100644 tests/test_drm2d_format.c
 
 diff --git a/src/video/drm2d_internal.h b/src/video/drm2d_internal.h
@@ -270,10 +270,10 @@ index 8760039..85d3ca2 100644
 +endif
 diff --git a/tests/test_drm2d_format.c b/tests/test_drm2d_format.c
 new file mode 100644
-index 0000000..a175066
+index 0000000..668463f
 --- /dev/null
 +++ b/tests/test_drm2d_format.c
-@@ -0,0 +1,93 @@
+@@ -0,0 +1,99 @@
 +/*
 + * SPDX-FileCopyrightText: 2026 Aurora Silicon
 + *
@@ -323,10 +323,9 @@ index 0000000..a175066
 +START_TEST(test_clear_and_blend_10bit)
 +{
 +	uint32_t pixels[4];
-+	uint8_t glyph_data[2] = {0, 255};
-+	struct video_buffer buf = {.width = 2, .height = 1, .data = glyph_data};
++	struct video_buffer *buf = calloc(1, sizeof(*buf) + 2);
 +	struct video_blend_req req = {
-+		.buf = &buf,
++		.buf = buf,
 +		.x = 0,
 +		.y = 0,
 +		.w = 2,
@@ -340,6 +339,12 @@ index 0000000..a175066
 +	};
 +	struct drm2d_display d2d = {0};
 +	struct display disp = {0};
++
++	ck_assert_ptr_nonnull(buf);
++	buf->width = 2;
++	buf->height = 1;
++	buf->data[0] = 0;
++	buf->data[1] = 255;
 +
 +	d2d.format = DRM_FORMAT_XRGB2101010;
 +	d2d.current_rb = 0;
@@ -357,6 +362,7 @@ index 0000000..a175066
 +	ck_assert_int_eq(drm2d_display_blend(&disp, &req), 0);
 +	ck_assert_uint_eq(pixels[0], (3U << 30) | 0x3ffU);
 +	ck_assert_uint_eq(pixels[1], 0xffffffffU);
++	free(buf);
 +}
 +END_TEST
 +
