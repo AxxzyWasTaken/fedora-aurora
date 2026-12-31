@@ -438,7 +438,7 @@ if [[ -f /usr/lib/systemd/system/kmsconvt@.service &&
     echo 'kmsconvt@tty1.service must wait for Aurora first-boot setup in this image' >&2
     exit 1
 fi
-if [[ -f /usr/share/plymouth/themes/aurora/aurora.plymouth &&
+@MINIMAL_CONSOLE_CHECK@if [[ -f /usr/share/plymouth/themes/aurora/aurora.plymouth &&
       "$(plymouth-set-default-theme)" != aurora ]]; then
     echo 'Desktop images must boot to the Aurora splash' >&2
     exit 1
@@ -492,11 +492,7 @@ fi
 
 exit 0
 '''
-    checks = checks.replace("@DEFAULT_TARGET@", DEFAULT_TARGETS[profile])
-    text = text.replace("\nexit 0\n", checks.replace("@SIGNING_FINGERPRINT@", fingerprint))
-    if profile == "fedora-minimal":
-        text = text.replace("\nexit 0\n", """
-# Fedora Minimal uses getty on tty1 and dynamically spawned VTs (autovt@),
+    minimal_console_check = """# Fedora Minimal uses getty on tty1 and dynamically spawned VTs (autovt@),
 # not kmscon. 80-aurora-minimal-getty.preset overrides Fedora 45's
 # 90-default.preset before systemctl preset-all above.
 if [[ -e /usr/lib/systemd/system/kmsconvt@.service ]]; then
@@ -511,9 +507,10 @@ if [[ "$(basename "$(readlink /etc/systemd/system/autovt@.service || true)")" !=
     echo 'Minimal images must point autovt@.service at getty@.service' >&2
     exit 1
 fi
-
-exit 0
-""")
+""" if profile == "fedora-minimal" else ""
+    checks = checks.replace("@DEFAULT_TARGET@", DEFAULT_TARGETS[profile])
+    checks = checks.replace("@MINIMAL_CONSOLE_CHECK@", minimal_console_check)
+    text = text.replace("\nexit 0\n", checks.replace("@SIGNING_FINGERPRINT@", fingerprint))
     if build_repository is not None:
         # aurora-repos can install its own copy of the repo file during bootstrap.
         text = text.replace("\nexit 0\n", f"""
