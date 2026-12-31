@@ -10,9 +10,9 @@
 #            --define 'host_release 0.12.aurora.borealis.<12-hex>%%{?dist}' ...
 # Both lines provide mesa-dri-drivers and mesa-vulkan-drivers at their own
 # version-release, which is what this package requires.
-%{!?commit:%global commit 6e98bc6c8765cdc25fcf0a51d140827123203449}
+%{!?commit:%global commit 2529224ca88b352f41c25ad49548e920925b78aa}
 %{!?host_version:%global host_version 27.0.0}
-%{!?host_release:%global host_release 21%{?dist}.aurora}
+%{!?host_release:%global host_release 22%{?dist}.aurora}
 %global debug_package %{nil}
 # Fedora's x86_64 build flags carry -m64 and would turn the i686 build into a
 # second x86_64 one; meson's release buildtype sets the optimisation instead.
@@ -28,7 +28,7 @@
 %global layer /usr/share/guestos/aurora-fex-mesa-layer
 Name: mesa-aurora-fex-guest
 Version: %{host_version}
-Release: %{host_release}.1
+Release: %{host_release}
 Summary: Aurora Mesa (x86_64 and i686) as the FEX guest graphics provider
 License: MIT AND GPL-2.0-or-later AND LGPL-2.1-or-later
 URL: https://github.com/aurora-silicon/mesa
@@ -252,6 +252,9 @@ fi
 %{_presetdir}/80-aurora-fex-mesa.preset
 
 %changelog
+* Thu Dec 31 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-22
+- Update Mesa guest to 2529224 (retains x86-64 ldconfig): Fixes a crash of the graphics driver that closed Clair Obscur: Expedition 33 shortly after the start (narrow late-scalarization fix).
+
 * Wed Dec 30 2026 Ryan Murray <ryan@aurorasilicon.org> - 27.0.0-21.aurora.1
 - Ship the x86-64 ldconfig for Steam without changing the host Mesa packages.
 
