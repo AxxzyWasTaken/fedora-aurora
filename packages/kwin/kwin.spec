@@ -43,12 +43,22 @@ Patch8: 0008-perceived-brightness.patch
 Patch9: 0009-hdr-not-offered.patch
 # Fullscreen windows go straight to an sRGB or P3 panel with the EDID profile too
 Patch10: 0010-edid-standard-primaries.patch
-# Survive shader compilation failure after a GPU reset instead of dereferencing null
-Patch11: 0011-opengl-guard-null-shader-after-reset.patch
+# Automatic brightness follows the light before the user has taught it, instead
+# of staying at 100%
+Patch11: 0011-default-auto-brightness-curve.patch
+# 0012 is taken by another pull request (camera area)
+# The maximize animation runs at fractional scales too; fixed by a rewrite in KWin's main branch
+Patch13: 0013-maximize-ignore-rounding.patch
+# The pointer keeps moving next to a window that sets the pace with adaptive sync
+Patch14: 0014-vrr-fallback-timer.patch
+# The pointer keeps moving while the Alt-Tab switcher opens
+Patch15: 0015-tabbox-keep-switcher.patch
+# Survive shader compilation failure after a GPU reset instead of dereferencing null (#1212)
+Patch16: 0016-opengl-guard-null-shader-after-reset.patch
 # Use the panel reference white and backlight for HDR (fedora-aurora#1172)
-Patch12: 0012-pq-reference-white.patch
+Patch17: 0017-pq-reference-white.patch
 # Use a linear scanout target for FP16 on panels advertising that convention
-Patch13: 0013-drm-linear-fp16-panel.patch
+Patch18: 0018-drm-linear-fp16-panel.patch
 
 
 # Base
@@ -154,6 +164,8 @@ Requires:       %{name}-common%{?_isa} = %{version}-%{release}
 Requires:       kscreenlocker%{?_isa}
 Requires:       kf6-kirigami2%{?_isa}
 Requires:       kf6-kdeclarative%{?_isa}
+# older versions write an image cache to disk in KWin's drawing thread
+Requires:       kf6-ksvg%{?_isa} >= 6.33.0
 Requires:       libplasma%{?_isa} >= %{plasma_version}
 Requires:       qt6-qtmultimedia%{?_isa}
 Requires:       qt6-qtdeclarative%{?_isa}
@@ -329,15 +341,19 @@ sed -i \
 
 
 %changelog
-* Sat Dec 26 2026 JamesLinYJ <110664404+JamesLinYJ@users.noreply.github.com> - 6.8.4-3.aurora11
+* Thu Dec 31 2026 JamesLinYJ <110664404+JamesLinYJ@users.noreply.github.com> - 6.8.4-3.aurora11
+- Render reference-relative linear RGB for FP16 scanout on panels that request it
 - Match the BT.2020 output state and remove the extra FP16 shadow correction
 
-* Fri Dec 25 2026 JamesLinYJ <110664404+JamesLinYJ@users.noreply.github.com> - 6.8.4-3.aurora10
-- Render reference-relative linear RGB for FP16 scanout on panels that request it
+* Sun Dec 27 2026 Ryan Murray <ryan@aurorasilicon.org> - 6.8.4-3.aurora10
+- Keep the pointer moving while the Alt-Tab switcher opens
+- Keep the pointer moving next to a drawing window with adaptive sync
+- Run the maximize animation at fractional scales such as 150 %
+- Don't crash when a graphics reset leaves KWin without a shader (#1212)
 
-* Fri Dec 25 2026 DjDeveloperr <43033058+DjDeveloperr@users.noreply.github.com> - 6.8.4-3.aurora9
-- Guard null ShaderBinder results after a GPU graphics reset so KWin recovers
-  instead of crashing on shadow-buffer and blit shader compilation failures
+* Thu Dec 24 2026 DjDeveloperr <hey@djdev.me> - 6.8.4-3.aurora9
+- Give automatic brightness a default curve that follows the light, and use it
+  in place of the flat one existing configurations have saved
 
 * Thu Dec 24 2026 Ryan Murray <ryan@aurorasilicon.org> - 6.8.4-3.aurora9
 - HDR on built-in panels: put white where the driver says it is instead of up to
