@@ -17,7 +17,7 @@
 #
 # Source10 is mandatory. scripts/build-rpm builds it for both supported
 # runtimes (or consumes AURORA_FLATPAK_GL_REPO_TAR). Never publish settings alone.
-%{!?commit:%global commit 79081a93f37a61037f1bf828ff2e1ba51621e4f4}
+%{!?commit:%global commit 2529224ca88b352f41c25ad49548e920925b78aa}
 %{!?host_version:%global host_version 27.0.0}
 %{!?host_release:%global host_release 22%{?dist}.aurora}
 %global shortcommit %{sub %{commit} 1 12}
@@ -105,7 +105,7 @@ fi
 
 %changelog
 * Thu Dec 31 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-22
-- Update Mesa to 79081a9: Fixes a crash of the graphics driver that closed some Windows games shortly after the start.
+- Update Mesa to 2529224: Fixes a crash of the graphics driver that closed Clair Obscur: Expedition 33 shortly after the start (narrow late-scalarization fix).
 
 * Thu Dec 24 2026 Erik Bourget <erik@ebourget.net> - 27.0.0-21
 - Pin Mesa at 6e98bc6c8765. 64-bit x86 programs get OpenGL in Steam's

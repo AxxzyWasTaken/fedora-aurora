@@ -11,7 +11,7 @@
 #            --define 'host_release 0.12.aurora.borealis.<12-hex>%%{?dist}' ...
 # Both lines provide mesa-dri-drivers and mesa-vulkan-drivers at their own
 # version-release, which is what this package requires.
-%{!?commit:%global commit 79081a93f37a61037f1bf828ff2e1ba51621e4f4}
+%{!?commit:%global commit 2529224ca88b352f41c25ad49548e920925b78aa}
 %{!?host_version:%global host_version 27.0.0}
 %{!?host_release:%global host_release 22%{?dist}.aurora}
 %{!?host_epoch:%global host_epoch 1}
@@ -256,7 +256,7 @@ fi
 
 %changelog
 * Thu Dec 31 2026 Aurora Silicon <hey@djdev.me> - 1:27.0.0-22
-- Update Mesa guest to 79081a9 (retains x86-64 ldconfig): Fixes a crash of the graphics driver that closed some Windows games shortly after the start.
+- Update Mesa guest to 2529224 (retains x86-64 ldconfig): Fixes a crash of the graphics driver that closed Clair Obscur: Expedition 33 shortly after the start (narrow late-scalarization fix).
 
 * Wed Dec 30 2026 Ryan Murray <ryan@aurorasilicon.org> - 27.0.0-21.aurora.1
 - Ship the x86-64 ldconfig for Steam without changing the host Mesa packages.
