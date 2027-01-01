@@ -3,7 +3,7 @@
 
 Name: aurora-platform
 Version: 44
-Release: 103%{?dist}
+Release: 104%{?dist}
 Summary: Aurora Apple Silicon hardware stack
 License: MIT
 URL: https://github.com/aurora-silicon/fedora-aurora
@@ -229,9 +229,9 @@ Supplements: mpv
 %description -n aurora-mpv-defaults
 Configure mpv for Apple silicon desktops: select a safe hardware decoder
 automatically, disable redundant Vulkan async compute and transfer queues,
-and disable Wayland colorspace hinting on SDR video while preserving HDR
-passthrough on XDR and HDR panels. System and user configuration can override
-the defaults.
+and disable Wayland colorspace hinting on standard-gamut SDR video while
+preserving wide-gamut SDR and HDR passthrough on wide-gamut/XDR/HDR panels.
+System and user configuration can override the defaults.
 %endif
 
 %package -n aurora-gnome-topbar
@@ -539,10 +539,16 @@ fi
 %{_unitdir}/user@.service.d/60-aurora-gdm-monitors-sync.conf
 
 %changelog
-* Wed Dec 30 2026 DjDeveloperr <hey@djdev.me> - 44-103
+* Thu Dec 31 2026 DjDeveloperr <hey@djdev.me> - 44-104
 - aurora-mpv-defaults: disable redundant Vulkan async compute/transfer
   queues and add the [aurora-sdr] conditional profile to turn off
-  target-colorspace-hint on SDR video while preserving HDR passthrough.
+  target-colorspace-hint on standard-gamut SDR video while preserving
+  wide-gamut SDR and HDR passthrough.
+
+* Thu Dec 31 2026 Zeknes <zeknes@163.com> - 44-103
+- aurora-platform-core: set khugepaged/max_ptes_none to 0 in
+  99-aurora-mthp-2m.conf so Linux 7.4 sub-PMD mTHP collapse does not warn and
+  fall back from unsupported 256 on > 9 GiB 16 KiB-page Macs.
 
 * Mon Dec 28 2026 DjDeveloperr <hey@djdev.me> - 44-102
 - aurora-platform-core: drop MALLOC_TRIM_THRESHOLD_=65536 and
