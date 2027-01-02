@@ -13,7 +13,7 @@
 # version-release, which is what this package requires.
 %{!?commit:%global commit 2529224ca88b352f41c25ad49548e920925b78aa}
 %{!?host_version:%global host_version 27.0.0}
-%{!?host_release:%global host_release 22%{?dist}.aurora}
+%{!?host_release:%global host_release 23%{?dist}.aurora}
 %{!?host_epoch:%global host_epoch 1}
 %global debug_package %{nil}
 # Fedora's x86_64 build flags carry -m64 and would turn the i686 build into a
@@ -255,6 +255,9 @@ fi
 %{_presetdir}/80-aurora-fex-mesa.preset
 
 %changelog
+* Fri Jan 01 2027 Sebastien Chapuis <sebastien@chapu.is> - 1:27.0.0-23
+- Rebuild in lockstep with mesa-aurora 1:27.0.0-23 (virtio/Venus Vulkan driver).
+
 * Thu Dec 31 2026 Aurora Silicon <hey@djdev.me> - 1:27.0.0-22
 - Update Mesa guest to 2529224 (retains x86-64 ldconfig): Fixes a crash of the graphics driver that closed Clair Obscur: Expedition 33 shortly after the start (narrow late-scalarization fix).
 

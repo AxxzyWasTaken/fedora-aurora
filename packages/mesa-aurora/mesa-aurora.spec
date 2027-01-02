@@ -8,7 +8,7 @@
 %global _lto_cflags %{nil}
 Name: mesa-aurora
 Version: 27.0.0
-Release: 22%{?dist}.aurora
+Release: 23%{?dist}.aurora
 Summary: Aurora OpenGL, Vulkan and VA-API drivers for Apple Silicon and PCIe eGPUs
 License: MIT
 URL: https://github.com/aurora-silicon/mesa
@@ -33,7 +33,7 @@ BuildRequires: pkgconf-pkg-config
 BuildRequires: spirv-llvm-translator-devel spirv-tools-devel glslang-devel
 BuildRequires: libdrm-devel libva-devel expat-devel libglvnd-devel libX11-devel libxcb-devel
 BuildRequires: libXext-devel libXfixes-devel libXrandr-devel libxshmfence-devel libXxf86vm-devel
-BuildRequires: wayland-devel wayland-protocols-devel vulkan-headers vulkan-loader-devel
+BuildRequires: wayland-devel wayland-protocols-devel vulkan-headers vulkan-loader-devel venus-protocol-devel
 BuildRequires: libdisplay-info-devel lm_sensors-devel zlib-ng-compat-devel libzstd-devel xcb-util-keysyms-devel
 
 %description
@@ -87,7 +87,7 @@ Requires: mesa-aurora-filesystem%{?_isa} = %{version}-%{release}
 Requires: vulkan-loader
 
 %description -n mesa-aurora-vulkan-drivers
-Native Borealis and PCIe eGPU (RADV, ANV, Hasvk, NVK) Vulkan drivers for Aurora kernels.
+Native Borealis, PCIe eGPU (RADV, ANV, Hasvk, NVK), and Virtio (Venus) Vulkan drivers for Aurora kernels.
 
 # The replaced mesa-vulkan-drivers also shipped lavapipe, and applications
 # link it directly (libvulkan_lvp.so). It needs LLVM, so it is split out to
@@ -186,7 +186,7 @@ else
   asahi_clc=src/asahi/clc/asahi_clc
 fi
 options=(--prefix=/usr --libdir=lib64 --libexecdir=libexec --buildtype=release --wrap-mode=nodownload
-  -Dplatforms=x11,wayland -Dgallium-drivers=${agx_driver},radeonsi,r600,r300,iris,crocus,nouveau,zink,softpipe -Dvulkan-drivers=${agx_driver},amd,intel,intel_hasvk,nouveau
+  -Dplatforms=x11,wayland -Dgallium-drivers=${agx_driver},radeonsi,r600,r300,iris,crocus,nouveau,zink,softpipe -Dvulkan-drivers=${agx_driver},amd,intel,intel_hasvk,nouveau,virtio
   -Damd-options= -Dgallium-va=enabled
   -Degl=enabled -Dgbm=enabled -Dglx=dri -Dgles1=enabled -Dgles2=enabled
   -Dglvnd=enabled -Dvideo-codecs=all -Dvulkan-layers=device-select
@@ -236,12 +236,12 @@ done < <(find %{buildroot} -type f -name '*.so*')
 find %{buildroot} -type f -o -type l | sed 's@%{buildroot}@@' > all.files
 # Mesa renamed the Aurora Vulkan driver to libvulkan_aurora.so and
 # aurora_icd.<arch>.json; older pinned commits install the asahi names.
-grep -E 'libvulkan_(aurora|asahi|radeon|intel|intel_hasvk|nouveau)\.so|vulkan/icd\.d/.*(aurora|asahi|radeon|intel|intel_hasvk|nouveau).*\.json|libVkLayer_MESA_device_select\.so|vulkan/implicit_layer\.d/VkLayer_MESA_device_select\.json' all.files > vulkan.files
+grep -E 'libvulkan_(aurora|asahi|radeon|intel|intel_hasvk|nouveau|virtio)\.so|vulkan/icd\.d/.*(aurora|asahi|radeon|intel|intel_hasvk|nouveau|virtio).*\.json|libVkLayer_MESA_device_select\.so|vulkan/implicit_layer\.d/VkLayer_MESA_device_select\.json' all.files > vulkan.files
 grep -E '/dri/.*_drv_video\.so$' all.files > va.files
 grep -E '^/usr/include/|/pkgconfig/|^/usr/lib64/libgbm\.so$' all.files > devel.files
-grep -vE 'libvulkan_(aurora|asahi|radeon|intel|intel_hasvk|nouveau|lvp)\.so|vulkan/icd\.d/.*(aurora|asahi|radeon|intel|intel_hasvk|nouveau|lvp).*\.json|libVkLayer_MESA_device_select\.so|vulkan/implicit_layer\.d/VkLayer_MESA_device_select\.json|/dri/.*_drv_video\.so$|libRusticlOpenCL|/OpenCL/vendors/' all.files | grep -vxF -f devel.files > dri.files
+grep -vE 'libvulkan_(aurora|asahi|radeon|intel|intel_hasvk|nouveau|virtio|lvp)\.so|vulkan/icd\.d/.*(aurora|asahi|radeon|intel|intel_hasvk|nouveau|virtio|lvp).*\.json|libVkLayer_MESA_device_select\.so|vulkan/implicit_layer\.d/VkLayer_MESA_device_select\.json|/dri/.*_drv_video\.so$|libRusticlOpenCL|/OpenCL/vendors/' all.files | grep -vxF -f devel.files > dri.files
 grep -Eq 'libvulkan_(aurora|asahi)\.so$' vulkan.files || { echo 'Missing Vulkan driver libvulkan_aurora.so (or libvulkan_asahi.so)' >&2; exit 1; }
-for icd in radeon intel intel_hasvk nouveau; do
+for icd in radeon intel intel_hasvk nouveau virtio; do
   grep -Eq "libvulkan_${icd}\.so$" vulkan.files || { echo "Missing Vulkan driver libvulkan_${icd}.so" >&2; exit 1; }
 done
 grep -Eq '/libVkLayer_MESA_device_select\.so$' vulkan.files || { echo 'Missing Vulkan layer libVkLayer_MESA_device_select.so' >&2; exit 1; }
@@ -272,6 +272,9 @@ strings "$vulkan_driver" | grep -F "Mesa " | grep -F "(git-$(echo %{commit} | cu
 %{_libdir}/libRusticlOpenCL.so
 
 %changelog
+* Fri Jan 01 2027 Sebastien Chapuis <sebastien@chapu.is> - 27.0.0-23
+- Include virtio (Venus) Vulkan driver in mesa-aurora-vulkan-drivers.
+
 * Thu Dec 31 2026 Aurora Silicon <hey@djdev.me> - 27.0.0-22
 - Update Mesa to 2529224: Fixes a crash of the graphics driver that closed Clair Obscur: Expedition 33 shortly after the start (narrow late-scalarization fix).
 
